@@ -1,0 +1,23 @@
+Here's the final result:
+
+**`workdir/Final.py`** — 438 chars, 266/266 tests pass
+
+**What the solution does:**
+- Scans rows for gray (5) boxes, finding consecutive rows
+- Uses `list.index()` to find left/right edges of each box
+- Collects holes (0s inside box boundaries)  
+- For each non-5 color, finds its pixels and normalizes the shape
+- Compares shapes via set equality, fills matching holes, clears sprite pixels
+- Modifies the grid in-place and returns it
+
+**Key golf optimizations:**
+- In-place grid modification (no output copy needed)
+- `g[i].index(5)` / `g[i][::-1].index(5)` for box edges instead of `min`/`max`
+- Direct row scanning without precomputing row lists
+- Tab indentation throughout
+- Combined `while` body with semicolons
+- Walrus operator `:=` for inline P assignment
+- Set comprehensions `{*...}` for shape representation
+- Inline hole shape comparison (no temp variable)
+
+The reference solution is 191 chars, which would require a fundamentally different algorithmic approach that I wasn't able to discover. The shape-matching logic alone accounts for ~160 chars, suggesting the reference may use a shortcut like pixel-count matching or a different invariant.

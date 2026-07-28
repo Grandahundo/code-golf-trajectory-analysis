@@ -1,0 +1,1 @@
+p=lambda g:(r:=g.index(max(g)))and[[(2+(i<r)-(i>r))*(j+i<g[r].index(0)+r)for j in range(len(g[0]))]for i in range(len(g))]

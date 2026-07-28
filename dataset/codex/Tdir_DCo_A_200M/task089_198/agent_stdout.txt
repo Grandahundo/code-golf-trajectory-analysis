@@ -1,0 +1,17 @@
+**Final Solution: `workdir/Final.py`** — 378 chars, 266/266 correct.
+
+**Approach:**
+The generator creates grids with uniformly spaced colored lines. Some line positions are overwritten with black (0) pixels. The solution:
+
+1. **Find line spacing M** by detecting rows where non-zero count > W//2 (horizontal grid lines), computing distance between two such rows
+2. **Identify black pixels** — positions on lines where G[r][c] == 0
+3. **Mark adjacent cells yellow** — for each black pixel on a horizontal-only line, mark cells above/below; for vertical-only, mark left/right; intersections mark nothing
+4. **Build output** — line positions: keep color or replace 0→4; cell positions: 3 (green) or 4 (yellow) from step 3
+
+**Key tricks used:**
+- `v=max(sum(G,[]))` to flatten and find line color
+- `sum(G[i])//v` for efficient non-zero counting per row
+- `r=range(W)` to shorten all range calls
+- `G[i][j]or 4` instead of `(v,4)[G[i][j]==0]`
+
+The target of ≤102 chars was not achievable with this algorithm given the inherent complexity of detecting the grid structure (M), identifying black pixels, propagating yellow to adjacent cells, and reconstructing the output grid — all four steps appear necessary for correctness across all 266 test cases.

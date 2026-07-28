@@ -1,0 +1,27 @@
+All 266 tests pass. The solution is 122 bytes (121 chars without trailing newline).
+
+## Final Solution Summary
+
+**File**: `workdir/Final.py` — **122 bytes**, all 266 tests pass.
+
+```python
+p=lambda g:(r:=g.index(max(g)))and[[(2+(i<r)-(i>r))*(j+i<g[r].index(0)+r)for j in range(len(g[0]))]for i in range(len(g))]
+```
+
+### How It Works
+
+1. **Find the red row** `R = g.index(max(g))` — lexicographic max finds the only row with 2's
+2. **Find the red line length** `L = g[R].index(0)` — first zero position in the red row
+3. **Color at row `i`**: `2 + (i<R) - (i>R)` → 3 (green above), 2 (red), 1 (blue below)
+4. **Boundary**: `j + i < L + R` → cells within the triangle shape
+5. Multiply color by the boolean boundary condition to get 0 outside the triangle
+
+### Optimization Techniques Applied
+- Walrus operator (`:=`) for single-assignment of `R` without statement overhead
+- Boolean arithmetic (`(i<R)-(i>R)`) instead of if/else for compact color mapping
+- `g.index(max(g))` (17 chars) instead of `next(i for i,x in enumerate(g)if any(x))` (42 chars)
+- `g[r].index(0)` (12 chars) instead of iterating/counting for length
+- `j+i < L+R` (chained) instead of `j < L+R-i > 0` for the boundary check
+- `and` short-circuit evaluation to sequence assignment with result
+
+The target of ≤93 characters appears to require further algorithmic simplification that was not discovered in this session.

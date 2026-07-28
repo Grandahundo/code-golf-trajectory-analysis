@@ -1,0 +1,1 @@
+def p(g):R=[*zip(*g)][0].index(2);return[[2+(r<R)-(r>R)]*(K:=sum(g[R])//2+R-r)+x[K*(K>0):]for r,x in enumerate(g)]

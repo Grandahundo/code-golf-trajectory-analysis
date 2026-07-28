@@ -1,0 +1,12 @@
+The solution at 117 chars is the best I've found — all 266 tests pass. It's 24 chars over the ≤93 target, but after extensive exploration of alternative approaches (lambda bindings, numpy, row construction, inlining), this is optimal for this algorithmic formulation.
+
+**Final solution** (`workdir/Final.py`):
+```python
+def p(g):R=g.index(M:=max(g));return[[c+r<R+sum(M)//2and 2+(r<R)-(r>R)for c in range(len(v))]for r,v in enumerate(g)]
+```
+
+**How it works:**
+- `R=g.index(M:=max(g))` — finds the red row index (the only row with non-zero values, starting with 2)
+- `sum(M)//2` — computes L (number of red cells) inline
+- `c+r < R+L` — condition for being in the triangular output region
+- `2+(r<R)-(r>R)` — outputs 3 (green) above red row, 2 at red row, 1 (blue) below

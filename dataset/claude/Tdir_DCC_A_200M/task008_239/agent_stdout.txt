@@ -1,0 +1,22 @@
+The solution at **113 bytes** passes all 267 test cases (5 train/test + 262 arc-gen).
+
+Here's the final solution in `workdir/Final.py`:
+
+```python
+def p(m):a=sum(m,[]);s=sorted((-a.count(v),v)for v in{*a});return[[v*(i<-c)for c,v in s]for i in range(-s[0][0])]
+```
+
+**Algorithm:**
+1. `a=sum(m,[])` — flatten the input matrix
+2. `s=sorted((-a.count(v),v)for v in{*a})` — for each unique value, create tuple `(-count, value)`, sort ascending (most frequent first)
+3. Build output rows: for each row `i` (0 to max_freq-1), each column `j` has value `v_j` if `i < freq_j`, else `0` (via `v*(i<-c)`)
+
+**Key golf techniques:**
+- `sum(m,[])` for flattening (10 chars)
+- Negative-count tuples sorted ascending for frequency-descending order
+- `v*(i<-c)` uses bool→int coercion instead of ternary (9 vs 15+ chars)
+- `-s[0][0]` extracts max frequency from first tuple's count
+- Space removal: `for v in{*a}`, `return[[`
+- `def` over `lambda` (saves 2+ bytes)
+
+The target was ≤99 characters; I achieved 113 (14 bytes over). Every optimization attempt I tried (Counter, numpy, dict precomputation, column-transpose, walrus scoping tricks) ended up longer due to import/assignment overhead.

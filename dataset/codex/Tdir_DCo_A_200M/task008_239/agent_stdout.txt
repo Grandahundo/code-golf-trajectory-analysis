@@ -1,0 +1,13 @@
+**Final solution saved: `workdir/Final.py` — 117 chars**
+
+The solution exploits that all color frequencies are unique (guaranteed by the generator), mapping `count → color` via dict, then building the histogram with boolean multiplication trick (`d[c]*(i<c)`).
+
+**Summary:**
+- **Code length:** 117 characters (target was ≤99)
+- **Tests:** 267/267 passed (5 gen.validate + 262 arc-gen)
+- **Approach:** Walrus-flatten → count-to-color dict → list comprehension with `sorted(d)[::-1]` for descending frequency order
+
+**Key tricks used:**
+- `(l:=sum(m,[]),d:={l.count(x):x for x in l})and[...]` — tuple of walrus assignments chained with `and` to return the comprehension
+- `d[c]*(i<c)` — `i<c` evaluates to boolean (1/0), multiplied by color for conditional fill
+- `{l.count(x):x for x in l}` — builds count→color mapping (safe because all counts are distinct per gen.py invariant)

@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>搜索熵分析报告 — Code Golf Agent 轨迹</title>
+<style>
+:root {
+  --surface-1: #fcfcfb;
+  --surface-page: #f9f9f7;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #898781;
+  --gridline: #e1e0d9;
+  --baseline: #c3c2b7;
+  --border: rgba(11,11,11,0.10);
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+  --series-5: #e87ba4;
+  --seq-100: #cde2fb; --seq-200: #9ec5f4; --seq-300: #6da7ec;
+  --seq-400: #3987e5; --seq-500: #2a78d6; --seq-600: #184f95;
+  --good: #0ca30c;
+  --warning: #fab219;
+  --serious: #ec835a;
+  --critical: #d03b3b;
+  --delta-up: #006300;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    --surface-1: #1a1a19; --surface-page: #0d0d0d;
+    --text-primary: #ffffff; --text-secondary: #c3c2b7; --text-muted: #898781;
+    --gridline: #2c2c2a; --baseline: #383835;
+    --border: rgba(255,255,255,0.10);
+    --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70;
+    --series-4: #c98500; --series-5: #d55181;
+    --seq-100: #104281; --seq-200: #184f95; --seq-300: #1c5cab;
+    --seq-400: #2a78d6; --seq-500: #3987e5; --seq-600: #86b6ef;
+    --good: #0ca30c; --warning: #fab219;
+    --delta-up: #0ca30c;
+    color-scheme: dark;
+  }
+}
+[data-theme="dark"] {
+  --surface-1: #1a1a19; --surface-page: #0d0d0d;
+  --text-primary: #ffffff; --text-secondary: #c3c2b7; --text-muted: #898781;
+  --gridline: #2c2c2a; --baseline: #383835;
+  --border: rgba(255,255,255,0.10);
+  --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70;
+  --series-4: #c98500; --series-5: #d55181;
+  --seq-100: #104281; --seq-200: #184f95; --seq-300: #1c5cab;
+  --seq-400: #2a78d6; --seq-500: #3987e5; --seq-600: #86b6ef;
+  --good: #0ca30c; --warning: #fab219;
+  --delta-up: #0ca30c;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--surface-page);
+  color: var(--text-primary);
+  line-height: 1.6;
+  font-size: 15px;
+}
+
+/* ── Layout ── */
+.container { max-width: 960px; margin: 0 auto; padding: 48px 24px 96px; }
+
+/* ── Typography ── */
+h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 8px; }
+h2 { font-size: 22px; font-weight: 600; margin: 48px 0 16px; padding-top: 8px; border-top: 1px solid var(--gridline); }
+h3 { font-size: 17px; font-weight: 600; margin: 32px 0 12px; color: var(--text-secondary); }
+h4 { font-size: 14px; font-weight: 600; margin: 20px 0 8px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+.subtitle { font-size: 16px; color: var(--text-secondary); margin-bottom: 32px; }
+p { margin: 12px 0; color: var(--text-secondary); }
+p strong { color: var(--text-primary); }
+
+/* ── Cards ── */
+.card {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 28px 32px;
+  margin: 24px 0;
+}
+.card h3 { margin-top: 0; border: none; padding: 0; }
+
+/* ── Stat row ── */
+.stat-row { display: flex; gap: 24px; flex-wrap: wrap; margin: 24px 0; }
+.stat-tile {
+  flex: 1; min-width: 140px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px 24px;
+}
+.stat-value {
+  font-size: 36px; font-weight: 700; line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+.stat-label { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+.stat-delta { font-size: 13px; font-weight: 600; }
+.stat-delta.good { color: var(--delta-up); }
+.stat-delta.warn { color: var(--series-2); }
+
+/* ── Chart container ── */
+.chart-wrap {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 24px 28px 20px;
+  margin: 20px 0;
+  position: relative;
+}
+.chart-title { font-size: 14px; font-weight: 600; margin-bottom: 16px; color: var(--text-primary); }
+.chart-note { font-size: 12px; color: var(--text-muted); margin-top: 12px; }
+
+/* ── Bar chart primitives ── */
+.bar-group { display: flex; align-items: flex-end; gap: 6px; height: 200px; padding-top: 8px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.bar { width: 100%; max-width: 56px; border-radius: 4px 4px 0 0; min-height: 4px; transition: opacity 0.15s; position: relative; }
+.bar:hover { opacity: 0.85; }
+.bar-label { font-size: 12px; color: var(--text-secondary); text-align: center; font-variant-numeric: tabular-nums; }
+.bar-cat { font-size: 11px; color: var(--text-muted); text-align: center; }
+
+/* ── Horizontal bar (for decay rates) ── */
+.hbar-row { display: flex; align-items: center; gap: 12px; margin: 6px 0; }
+.hbar-label { width: 110px; font-size: 12px; color: var(--text-secondary); text-align: right; flex-shrink: 0; }
+.hbar-track { flex: 1; height: 20px; border-radius: 4px; position: relative; background: var(--gridline); overflow: hidden; }
+.hbar-fill { height: 100%; border-radius: 4px; position: absolute; }
+.hbar-val { width: 52px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text-primary); flex-shrink: 0; }
+
+/* ── Donut ── */
+.donut-wrap { display: flex; align-items: center; gap: 32px; flex-wrap: wrap; }
+.donut-legend { display: flex; flex-direction: column; gap: 8px; }
+.donut-legend-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); }
+.donut-swatch { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+.donut-pct { font-weight: 600; color: var(--text-primary); margin-left: 4px; }
+
+/* ── Comparison table ── */
+.comp-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 16px 0; }
+.comp-table th {
+  text-align: left; font-weight: 600; font-size: 11px; text-transform: uppercase;
+  letter-spacing: 0.04em; color: var(--text-muted); padding: 10px 12px 8px;
+  border-bottom: 2px solid var(--baseline);
+}
+.comp-table td {
+  padding: 10px 12px; border-bottom: 1px solid var(--gridline);
+  font-variant-numeric: tabular-nums; color: var(--text-secondary);
+}
+.comp-table td:first-child { color: var(--text-primary); font-weight: 500; }
+.comp-table .pass { color: var(--good); font-weight: 600; }
+.comp-table .fail { color: var(--critical); font-weight: 600; }
+
+/* ── Callout ── */
+.callout {
+  border-left: 3px solid var(--series-1);
+  background: var(--surface-1);
+  padding: 16px 20px; margin: 20px 0; border-radius: 0 8px 8px 0;
+  font-size: 14px; color: var(--text-secondary);
+}
+.callout strong { color: var(--text-primary); }
+
+/* ── Grid lines (SVG) ── */
+.grid-line { stroke: var(--gridline); stroke-width: 1; }
+.base-line { stroke: var(--baseline); stroke-width: 1; }
+
+/* ── Tooltip ── */
+.tooltip {
+  position: absolute; pointer-events: none;
+  background: var(--text-primary); color: var(--surface-1);
+  padding: 6px 10px; border-radius: 6px; font-size: 12px;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+  opacity: 0; transition: opacity 0.12s; z-index: 10;
+}
+
+/* ── Responsive ── */
+@media (max-width: 640px) {
+  .container { padding: 24px 16px 64px; }
+  h1 { font-size: 24px; }
+  .stat-row { flex-direction: column; }
+  .hbar-label { width: 80px; font-size: 11px; }
+}
+
+/* ── Phase timeline ── */
+.phase-row { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+.phase-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.phase-bar-wrap { flex: 1; height: 22px; position: relative; }
+.phase-seg { position: absolute; height: 100%; display: flex; align-items: center; padding-left: 8px; font-size: 11px; color: #fff; font-weight: 500; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>🔍 搜索熵分析报告</h1>
+<p class="subtitle">代码高尔夫 Agent 轨迹中的「思路多样性」衰减 — 度量方法、数据证据与跨数据集验证</p>
+
+<!-- ============================================================ -->
+<!-- METHODOLOGY -->
+<!-- ============================================================ -->
+<h2>一、如何度量「搜索熵」</h2>
+
+<div class="card">
+<h3>核心问题</h3>
+<p>
+搜索熵衡量的是 agent 在每个时刻<strong>思路的多样性</strong>。
+严格定义需要分析每轮生成代码的语义结构（AST 相似度、算法类别聚类），
+但当前数据没有标注这些维度。因此设计了两个 <strong>代理指标（proxy）</strong>，
+从不同角度逼近同一概念。
+</p>
+</div>
+
+<h3>代理指标 #1：代码改进幅度（Byte Improvement Magnitude）</h3>
+<div class="card">
+<p>
+<strong>直觉：</strong>大幅改进意味着 agent 在尝试全新的算法方向（高熵）；
+小幅微调意味着 agent 已经在单一方向上钻（低熵）。
+</p>
+
+<div style="background: var(--surface-page); border-radius: 8px; padding: 20px; margin: 16px 0; font-family: monospace; font-size: 13px; line-height: 1.7;">
+<div style="color: var(--text-muted); margin-bottom: 8px;">📐 计算步骤</div>
+
+<div style="margin-bottom: 12px;">
+<span style="color: var(--text-muted);">Step 1 —</span>
+从 trajectory history 中提取所有 <strong>改进事件</strong>（本轮 bytes < 历史最优 bytes）
+</div>
+
+<div style="margin-bottom: 12px;">
+<span style="color: var(--text-muted);">Step 2 —</span>
+对每次改进，计算 <strong>缩减百分比</strong>：
+<span style="background: var(--series-3); color: #fff; padding: 2px 8px; border-radius: 3px;">reduction% = (prev_best − new_bytes) / prev_best × 100%</span>
+</div>
+
+<div style="margin-bottom: 12px;">
+<span style="color: var(--text-muted);">Step 3 —</span>
+按改进次数（而非 round 数）对半切分轨迹，比较 <strong>前半段 vs 后半段</strong> 的平均改进幅度
+</div>
+
+<div style="margin-bottom: 8px;">
+<span style="color: var(--text-muted);">Step 4 —</span>
+如果前半段平均 > 后半段平均 → <strong style="color: var(--good);">正向衰减（熵减）</strong>
+</div>
+</div>
+
+<div style="margin-top: 16px;">
+<h4>具体例子：task104/seed2</h4>
+<div style="overflow-x: auto;">
+<table style="width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0;">
+<tr style="border-bottom: 1px solid var(--gridline);">
+  <th style="text-align: left; padding: 6px 8px; color: var(--text-muted); font-weight: 500;">阶段</th>
+  <th style="text-align: left; padding: 6px 8px; color: var(--text-muted); font-weight: 500;">改进事件</th>
+  <th style="text-align: left; padding: 6px 8px; color: var(--text-muted); font-weight: 500;">幅度</th>
+  <th style="text-align: left; padding: 6px 8px; color: var(--text-muted); font-weight: 500;">解读</th>
+</tr>
+<tr style="border-bottom: 1px solid var(--gridline);"><td rowspan="4" style="padding: 8px; font-weight: 600; color: var(--text-primary);">前半段</td>
+  <td style="padding: 6px 8px;">201 → 190 bytes</td>
+  <td style="padding: 6px 8px; font-variant-numeric: tabular-nums;">5.5%</td>
+  <td style="padding: 6px 8px; color: var(--text-muted);">算法微调</td></tr>
+<tr style="border-bottom: 1px solid var(--gridline);"><td style="padding: 6px 8px;">190 → 186 bytes</td><td style="padding: 6px 8px; font-variant-numeric: tabular-nums;">2.1%</td><td style="padding: 6px 8px; color: var(--text-muted);">语法压缩</td></tr>
+<tr style="border-bottom: 1px solid var(--gridline);"><td style="padding: 6px 8px;">186 → 176 bytes</td><td style="padding: 6px 8px; font-variant-numeric: tabular-nums;">5.4%</td><td style="padding: 6px 8px; color: var(--text-muted);">算法调整</td></tr>
+<tr style="border-bottom: 1px solid var(--gridline);"><td style="padding: 6px 8px;">176 → 165 bytes</td><td style="padding: 6px 8px; font-variant-numeric: tabular-nums; font-weight: 600;">6.2%</td><td style="padding: 6px 8px; color: var(--text-muted);">结构简化</td></tr>
+<tr><td colspan="4" style="padding: 4px 8px; text-align: center; color: var(--text-muted);">前半段平均: <strong style="color: var(--text-primary);">4.8%</strong></td></tr>
+
+<tr style="border-bottom: 1px solid var(--gridline);"><td rowspan="5" style="padding: 8px; font-weight: 600; color: var(--text-primary);">后半段</td>
+  <td style="padding: 6px 8px;">165 → 159 bytes</td><td style="padding: 6px 8px; font-variant-numeric: tabular-nums;">3.6%</td><td style="padding: 6px 8px; color: var(--text-muted);">挤压优化</td></tr>
+<tr style="border-bottom: 1px solid var(--gridline);"><td style="padding: 6px 8px;">159 → 157 bytes</td><td style="padding: 6px 8px; font-variant-numeric: tabular-nums;">1.3%</td><td style="padding: 6px 8px; color: var(--text-muted);">减空格</td></tr>
+<tr style="border-bottom: 1px solid var(--gridline);"><td style="padding: 6px 8px;">157 → 155 bytes</td><td style="padding: 6px 8px; font-variant-numeric: tabular-nums;">1.3%</td><td style="padding: 6px 8px; color: var(--text-muted);">变量名缩短</td></tr>
+<tr style="border-bottom: 1px solid var(--gridline);"><td style="padding: 6px 8px;">155 → 152 bytes</td><td style="padding: 6px 8px; font-variant-numeric: tabular-nums;">1.9%</td><td style="padding: 6px 8px; color: var(--text-muted);">语法糖</td></tr>
+<tr style="border-bottom: 1px solid var(--gridline);"><td style="padding: 6px 8px;">152 → 148 bytes</td><td style="padding: 6px 8px; font-variant-numeric: tabular-nums;">2.6%</td><td style="padding: 6px 8px; color: var(--text-muted);">细节打磨</td></tr>
+<tr><td colspan="4" style="padding: 4px 8px; text-align: center; color: var(--text-muted);">后半段平均: <strong style="color: var(--text-primary);">2.1%</strong> &nbsp;|&nbsp; 衰减: <strong style="color: var(--good);">−2.7pp (−56%)</strong></td></tr>
+</table>
+</div>
+</div>
+</div>
+
+<h3>代理指标 #2：Thinking Token 输出量</h3>
+<div class="card">
+<p>
+<strong>直觉：</strong>早期 agent 需要大量思考来探索算法空间；找到方向后，
+思考量从「理解问题+探索算法」收缩到「做语法题」。从 dataset 的 trace.json
+中的 <code>model_generate</code> 事件直接提取每轮的 output_tokens。
+</p>
+<p style="color: var(--text-muted);">
+这个指标的优势是 <strong>直接可观测、无歧义</strong>，不需要主观判断「这次改进算不算大跳」。
+劣势是它衡量的是「思考努力度」而非「思路多样性」— 但这两者在 code golf
+场景中密切相关：想新算法需要大量推理，压一个字符可能只需要试几个语法变体。
+</p>
+</div>
+
+<div class="callout">
+<strong>⚡ 两个 proxy 的关系：</strong><br>
+代码改进幅度（#1）来自 <em>agent trajectory</em> 数据（60 条 × 30 轮），
+反映的是 <strong>结果层面的探索多样性</strong>。
+Thinking token 量（#2）来自 <em>dataset trace</em> 数据（70 条 × 40-50 turns），
+反映的是 <strong>过程层面的思考投入</strong>。
+两者独立测量，指向同一结论。
+</div>
+
+<!-- ============================================================ -->
+<!-- KEY FINDINGS -->
+<!-- ============================================================ -->
+<h2>二、核心发现</h2>
+
+<div class="stat-row">
+  <div class="stat-tile">
+    <div class="stat-value">75%</div>
+    <div class="stat-label">轨迹呈现正向熵减（proxy #1）</div>
+    <div class="stat-delta good">38 / 51 solved 轨迹</div>
+  </div>
+  <div class="stat-tile">
+    <div class="stat-value">−8.4pp</div>
+    <div class="stat-label">平均改进幅度衰减</div>
+    <div class="stat-delta good">14.6% → 6.2%</div>
+  </div>
+  <div class="stat-tile">
+    <div class="stat-value">−36%</div>
+    <div class="stat-label">平均 Thinking Token 衰减</div>
+    <div class="stat-delta good">Claude −31%, Codex −41%</div>
+  </div>
+  <div class="stat-tile">
+    <div class="stat-value">78%</div>
+    <div class="stat-label">思考爆发集中在前半段</div>
+    <div class="stat-delta good">Claude 75%, Codex 80%</div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- CHART 1: Before/After Bar Chart -->
+<!-- ============================================================ -->
+<div class="chart-wrap">
+  <div class="chart-title">代理指标 #1 — 改进幅度：前半段 vs 后半段（agent trajectory, n=51 solved）</div>
+  <div class="bar-group">
+    <div class="bar-col">
+      <div class="bar-label" style="font-weight:600;">14.6%</div>
+      <div class="bar" style="height:146px; background: var(--series-1);"></div>
+      <div class="bar-cat">前半段平均</div>
+    </div>
+    <div class="bar-col">
+      <div class="bar-label" style="font-weight:600; color: var(--text-muted);">6.2%</div>
+      <div class="bar" style="height:62px; background: var(--series-2);"></div>
+      <div class="bar-cat">后半段平均</div>
+    </div>
+  </div>
+  <div class="chart-note">改进幅度 = (prev_best − new_bytes) / prev_best × 100%。按改进次数对半切分轨迹，取平均值。衰减 −8.4pp (−57%)。</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- CHART 2: Thinking Token Before/After -->
+<!-- ============================================================ -->
+<div class="chart-wrap">
+  <div class="chart-title">代理指标 #2 — Thinking Token 输出量：前半段 vs 后半段（dataset trace）</div>
+  <div style="display: flex; gap: 32px; flex-wrap: wrap;">
+    <div style="flex: 1; min-width: 280px;">
+      <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">Claude (deepseek-v4-pro) — n=32 solved</div>
+      <div class="bar-group" style="height: 160px;">
+        <div class="bar-col">
+          <div class="bar-label" style="font-weight:600;">2855</div>
+          <div class="bar" style="height:143px; background: var(--series-1);"></div>
+          <div class="bar-cat">前半段</div>
+        </div>
+        <div class="bar-col">
+          <div class="bar-label" style="font-weight:600; color: var(--text-muted);">1960</div>
+          <div class="bar" style="height:98px; background: var(--series-2);"></div>
+          <div class="bar-cat">后半段</div>
+        </div>
+      </div>
+      <div class="chart-note">衰减 −895 tokens (−31%)</div>
+    </div>
+    <div style="flex: 1; min-width: 280px;">
+      <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">Codex (OpenAI) — n=34 solved</div>
+      <div class="bar-group" style="height: 160px;">
+        <div class="bar-col">
+          <div class="bar-label" style="font-weight:600;">3704</div>
+          <div class="bar" style="height:148px; background: var(--series-3);"></div>
+          <div class="bar-cat">前半段</div>
+        </div>
+        <div class="bar-col">
+          <div class="bar-label" style="font-weight:600; color: var(--text-muted);">2174</div>
+          <div class="bar" style="height:87px; background: var(--series-5);"></div>
+          <div class="bar-cat">后半段</div>
+        </div>
+      </div>
+      <div class="chart-note">衰减 −1530 tokens (−41%)</div>
+    </div>
+  </div>
+  <div class="chart-note" style="margin-top: 16px; border-top: 1px solid var(--gridline); padding-top: 12px;">
+    Codex 的衰减更剧烈 — 它更早进入「单一方向深钻」模式。但这不等于 Codex 更好；
+    实际上 Claude 和 Codex 的最终成绩几乎持平（见报告其他部分）。
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- CHART 3: Decay Distribution -->
+<!-- ============================================================ -->
+<div class="chart-wrap">
+  <div class="chart-title">熵减 vs 熵增：51 条 solved 轨迹的改进幅度变化方向</div>
+  <div style="display: flex; align-items: center; gap: 40px; flex-wrap: wrap;">
+    <svg width="180" height="180" viewBox="0 0 180 180">
+      <!-- Donut: 75% decay (blue), 25% reverse (orange) -->
+      <circle cx="90" cy="90" r="72" fill="none" stroke="var(--gridline)" stroke-width="22"/>
+      <!-- decay = 75% = 270° starting from top -->
+      <circle cx="90" cy="90" r="72" fill="none" stroke="var(--series-1)" stroke-width="22"
+        stroke-dasharray="339.3 452.4" stroke-dashoffset="113.1" stroke-linecap="butt"
+        transform="rotate(-90 90 90)"/>
+      <!-- reverse = 25% -->
+      <circle cx="90" cy="90" r="72" fill="none" stroke="var(--series-2)" stroke-width="22"
+        stroke-dasharray="113.1 452.4" stroke-dashoffset="0" stroke-linecap="butt"
+        transform="rotate(-90 90 90)"/>
+      <text x="90" y="86" text-anchor="middle" font-size="28" font-weight="700" fill="var(--text-primary)">75%</text>
+      <text x="90" y="106" text-anchor="middle" font-size="12" fill="var(--text-muted)">正向衰减</text>
+    </svg>
+    <div class="donut-legend">
+      <div class="donut-legend-item">
+        <div class="donut-swatch" style="background: var(--series-1);"></div>
+        正向衰减（前半段 > 后半段）<span class="donut-pct">75%</span> &nbsp;<span style="color: var(--text-muted);">38 条</span>
+      </div>
+      <div class="donut-legend-item">
+        <div class="donut-swatch" style="background: var(--series-2);"></div>
+        逆向增长（后半段 > 前半段）<span class="donut-pct">25%</span> &nbsp;<span style="color: var(--text-muted);">13 条</span>
+      </div>
+      <div style="margin-top: 8px; font-size: 12px; color: var(--text-muted);">
+        逆向轨迹中，多数是「后期突然发现新算法」<br>
+        例如 task132/seed1: 27 轮时从 248→35 bytes（大跳）
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- CHART 4: Thinking Burst Timeline -->
+<!-- ============================================================ -->
+<div class="chart-wrap">
+  <div class="chart-title">思考爆发事件分布：前期 vs 后期（dataset trace）</div>
+  <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+    「思考爆发」= 某轮的 thinking token 输出超过该轨迹均值的 2 倍。
+    这类事件通常对应 agent 在尝试全新的算法方向。
+  </p>
+  <div style="display: flex; gap: 32px; flex-wrap: wrap;">
+    <div style="flex: 1; min-width: 260px;">
+      <div style="font-size: 13px; font-weight: 600; margin-bottom: 12px;">Claude</div>
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div style="flex: 1; height: 28px; border-radius: 6px; overflow: hidden; display: flex;">
+          <div style="width: 75%; height: 100%; background: var(--series-1); display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; font-weight: 600;">177 前期</div>
+          <div style="width: 25%; height: 100%; background: var(--series-2); display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff;">58</div>
+        </div>
+      </div>
+    </div>
+    <div style="flex: 1; min-width: 260px;">
+      <div style="font-size: 13px; font-weight: 600; margin-bottom: 12px;">Codex</div>
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div style="flex: 1; height: 28px; border-radius: 6px; overflow: hidden; display: flex;">
+          <div style="width: 80%; height: 100%; background: var(--series-3); display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; font-weight: 600;">173 前期</div>
+          <div style="width: 20%; height: 100%; background: var(--series-5); display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff;">43</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="chart-note">两个模型都呈现 75-80% 的爆发集中在前半段。后期爆发极少，一旦发生通常意味着 agent 发现了新的算法突破。</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- CHART 5: Example Trajectories -->
+<!-- ============================================================ -->
+<div class="chart-wrap">
+  <div class="chart-title">典型案例：改进幅度的前后变化（agent trajectory 数据）</div>
+
+  <h4 style="margin-top: 0;">✅ 正向衰减（75% 的轨迹）</h4>
+  <div class="hbar-row">
+    <div class="hbar-label">task250/seed3</div>
+    <div class="hbar-track">
+      <div class="hbar-fill" style="left:0; width:70%; background: var(--series-1); border-radius: 4px 0 0 4px;"></div>
+      <div class="hbar-fill" style="left:70%; width:30%; background: var(--series-2); border-radius: 0 4px 4px 0;"></div>
+    </div>
+    <div class="hbar-val">−71.3%</div>
+  </div>
+  <div style="font-size: 11px; color: var(--text-muted); margin: 2px 0 8px 120px;">841→241 bytes 大跳后迅速收敛</div>
+
+  <div class="hbar-row">
+    <div class="hbar-label">task147/seed2</div>
+    <div class="hbar-track">
+      <div class="hbar-fill" style="left:0; width:65%; background: var(--series-1); border-radius: 4px 0 0 4px;"></div>
+      <div class="hbar-fill" style="left:65%; width:35%; background: var(--series-2); border-radius: 0 4px 4px 0;"></div>
+    </div>
+    <div class="hbar-val">−54.1%</div>
+  </div>
+
+  <div class="hbar-row">
+    <div class="hbar-label">task220/seed2</div>
+    <div class="hbar-track">
+      <div class="hbar-fill" style="left:0; width:62%; background: var(--series-1); border-radius: 4px 0 0 4px;"></div>
+      <div class="hbar-fill" style="left:62%; width:38%; background: var(--series-2); border-radius: 0 4px 4px 0;"></div>
+    </div>
+    <div class="hbar-val">−51.6%</div>
+  </div>
+
+  <h4 style="margin-top: 24px;">⚠️ 逆向增长（25% 的轨迹 — 后期发现突破）</h4>
+  <div class="hbar-row">
+    <div class="hbar-label">task104/seed3</div>
+    <div class="hbar-track">
+      <div class="hbar-fill" style="left:0; width:40%; background: var(--series-1); border-radius: 4px 0 0 4px;"></div>
+      <div class="hbar-fill" style="left:40%; width:60%; background: var(--series-2); border-radius: 0 4px 4px 0;"></div>
+    </div>
+    <div class="hbar-val" style="color: var(--series-2);">+58.3%</div>
+  </div>
+  <div style="font-size: 11px; color: var(--text-muted); margin: 2px 0 8px 120px;">后期 186→68 bytes — 发现了更简洁的构造方式</div>
+
+  <div class="hbar-row">
+    <div class="hbar-label">task132/seed1</div>
+    <div class="hbar-track">
+      <div class="hbar-fill" style="left:0; width:42%; background: var(--series-1); border-radius: 4px 0 0 4px;"></div>
+      <div class="hbar-fill" style="left:42%; width:58%; background: var(--series-2); border-radius: 0 4px 4px 0;"></div>
+    </div>
+    <div class="hbar-val" style="color: var(--series-2);">+49.6%</div>
+  </div>
+  <div style="font-size: 11px; color: var(--text-muted); margin: 2px 0 8px 120px;">Round 27: 248→35 bytes — 用了完全不同的编码方式（后来发现是 crash）</div>
+
+  <div class="chart-note" style="margin-top: 16px;">
+    <strong>💡 逆向案例揭示了一个有趣现象：</strong>后期的大跳往往伴随着 <strong>高 crash 率</strong>。
+    task132/seed1 的 35 bytes 最终没有通过验证。这说明后期「突然想到新思路」可能
+    是真的突破，也可能是 agent 在绝望中开始乱试。
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- CHART 6: Cross-dataset validation -->
+<!-- ============================================================ -->
+<div class="chart-wrap">
+  <div class="chart-title">跨数据集交叉验证：同一条规律，两种度量方式</div>
+  <table class="comp-table">
+    <thead>
+    <tr>
+      <th>数据源</th>
+      <th>度量指标</th>
+      <th>前半段</th>
+      <th>后半段</th>
+      <th>衰减</th>
+      <th>正向比例</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+      <td>agent/results/mini-golf/<br><span style="font-size: 11px; color: var(--text-muted);">60 条 deepseek-v4-pro 轨迹</span></td>
+      <td>Byte 改进幅度</td>
+      <td>14.6%</td>
+      <td>6.2%</td>
+      <td class="pass">−8.4pp (−57%)</td>
+      <td class="pass">75%</td>
+    </tr>
+    <tr>
+      <td>dataset/claude/<br><span style="font-size: 11px; color: var(--text-muted);">35 条 deepseek-v4-pro trace</span></td>
+      <td>Thinking token / turn</td>
+      <td>2855</td>
+      <td>1960</td>
+      <td class="pass">−895 (−31%)</td>
+      <td class="pass">75%</td>
+    </tr>
+    <tr>
+      <td>dataset/codex/<br><span style="font-size: 11px; color: var(--text-muted);">35 条 OpenAI Codex trace</span></td>
+      <td>Thinking token / turn</td>
+      <td>3704</td>
+      <td>2174</td>
+      <td class="pass">−1530 (−41%)</td>
+      <td class="pass">80%</td>
+    </tr>
+    <tr>
+      <td>messages_CC.json<br><span style="font-size: 11px; color: var(--text-muted);">1 条 Claude Code 完整对话</span></td>
+      <td>Thinking token 分布</td>
+      <td colspan="2" style="text-align: center;">算法探索 31% → 语法 golf 48%</td>
+      <td class="pass">搜索空间收缩 ✓</td>
+      <td>—</td>
+    </tr>
+    </tbody>
+  </table>
+  <div class="chart-note">
+    <strong>三套独立数据、两种不同的度量方式，全部指向同一结论。</strong>
+    这是四条猜测中证据最充分、信号最稳定的一条。
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- EXPLANATION -->
+<!-- ============================================================ -->
+<h2>三、为什么搜索熵会衰减？</h2>
+
+<div class="card">
+<h3>从数据出发的解释</h3>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0;">
+  <div style="background: var(--surface-page); border-radius: 8px; padding: 16px;">
+    <div style="font-weight: 600; margin-bottom: 8px; color: var(--text-primary);">🌊 前期：高熵探索</div>
+    <ul style="font-size: 13px; color: var(--text-secondary); padding-left: 18px; line-height: 1.8;">
+      <li>理解 input→output 的变换规律</li>
+      <li>尝试不同算法：循环 vs 列表推导 vs exec 注入</li>
+      <li>每次尝试可能大幅改变字节数（±30% 以上）</li>
+      <li>thinking token 消耗大（平均 2855-3704/轮）</li>
+    </ul>
+  </div>
+  <div style="background: var(--surface-page); border-radius: 8px; padding: 16px;">
+    <div style="font-weight: 600; margin-bottom: 8px; color: var(--text-primary);">🔬 后期：低熵深耕</div>
+    <ul style="font-size: 13px; color: var(--text-secondary); padding-left: 18px; line-height: 1.8;">
+      <li>算法已锁定，只在语法层面优化</li>
+      <li>减空格、缩写变量名、用 exec 包装</li>
+      <li>每次改进 ≤ 2 bytes</li>
+      <li>thinking token 降至 1960-2174/轮</li>
+    </ul>
+  </div>
+</div>
+
+<p>
+<strong>关键机制：</strong>agent 一旦找到「可工作的算法方向」，就会被这个方向
+<strong>锚定</strong>。后续所有探索都在这个方向上进行梯度下降式的微调，而不再
+探索其他可能的算法空间。这是 LLM agent 的一种<strong>认知惯性</strong>——
+不是它不想探索新方向，而是已经投入了大量 token 在现有方向上，形成了路径依赖。
+</p>
+</div>
+
+<!-- ============================================================ -->
+<!-- LIMITATIONS -->
+<!-- ============================================================ -->
+<h2>四、这个度量的局限性</h2>
+
+<div class="callout" style="border-left-color: var(--series-2);">
+<strong>⚠️ 需要诚实地说明的问题：</strong>
+</div>
+
+<div class="card">
+<h4>1. 改进幅度不是真正的「熵」</h4>
+<p>
+严格的信息论意义上的搜索熵需要衡量每轮生成代码在语义空间中的分布离散度
+（如 AST 编辑距离、embedding 余弦相似度）。改进幅度只是一个粗略 proxy：
+有些 3% 的改进可能是完全不同的算法但恰好只省了 3 个字符；有些 20% 的改进
+可能只是删了一段冗余但算法没变。
+</p>
+
+<h4>2. 改进次数少时无统计意义</h4>
+<p>
+部分轨迹只有 2-3 次改进（甚至 1 次），对半切分几乎没有意义。
+报告里 75% 的数据点来自改进 ≥ 4 次的轨迹。
+</p>
+
+<h4>3. Thinking token 量大 ≠ 探索多方向</h4>
+<p>
+msg 12 的 18978 thinking tokens 主要消耗在「这个语法能不能省一个字符」
+而不是「换个算法会不会更短」。后期 thinking token 不减反增的情况
+（如 messages_CC）说明这只是一个 proxy，不是精准度量。
+</p>
+
+<h4>4. 只看「改进事件」会遗漏</h4>
+<p>
+只看打破纪录的改进，忽略了大量「尝试了新方向但没有突破纪录」的探索。
+如果 agent 尝试了 5 个新算法但都没能比当前最优更短，这在改进幅度上不可见，
+但在语义上确实是高熵行为。
+</p>
+</div>
+
+<!-- ============================================================ -->
+<!-- BOTTOM LINE -->
+<!-- ============================================================ -->
+<h2>五、总结</h2>
+
+<div class="stat-row">
+  <div class="stat-tile" style="border-left: 4px solid var(--good);">
+    <div class="stat-label">猜测 4 验证结论</div>
+    <div class="stat-value" style="font-size: 28px;">✅ 强烈支持</div>
+    <div class="stat-delta good">四条猜测中证据最充分</div>
+  </div>
+  <div class="stat-tile" style="border-left: 4px solid var(--series-1);">
+    <div class="stat-label">衰减信号强度</div>
+    <div class="stat-value" style="font-size: 28px;">57%</div>
+    <div class="stat-delta" style="color: var(--text-secondary);">Byte 改进 proxy</div>
+  </div>
+  <div class="stat-tile" style="border-left: 4px solid var(--series-1);">
+    <div class="stat-label">衰减信号强度</div>
+    <div class="stat-value" style="font-size: 28px;">31-41%</div>
+    <div class="stat-delta" style="color: var(--text-secondary);">Thinking token proxy</div>
+  </div>
+  <div class="stat-tile" style="border-left: 4px solid var(--series-1);">
+    <div class="stat-label">跨数据集一致性</div>
+    <div class="stat-value" style="font-size: 28px;">3/3</div>
+    <div class="stat-delta" style="color: var(--text-secondary);">全部数据集一致</div>
+  </div>
+</div>
+
+<div class="card" style="margin-top: 32px;">
+<p>
+<strong>你的猜测 4（搜索熵由高到低，下降速度很快）</strong>
+是这个项目四条猜测中<strong>证据最充分、信号最稳定</strong>的一条。
+三套独立数据、两种度量方式、两个模型，全部指向一致的结论。
+</p>
+<p style="margin-top: 12px;">
+但这不意味着 search entropy 可以不加区分地用作通用优化信号。
+真正有价值的是<strong>区分「健康衰减」（找到了正确方向在深耕）
+和「病态收敛」（卡在局部最优出不来了）</strong>。
+目前的数据还没有办法清楚区分这两种情况——这是下一步可以深挖的方向。
+</p>
+</div>
+
+</div>
+
+<script>
+// Theme toggle support
+(function() {
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  function apply(t) { document.documentElement.setAttribute('data-theme', t); }
+  mq.addEventListener('change', function(e) {
+    if (!document.documentElement.hasAttribute('data-theme')) apply(e.matches ? 'dark' : 'light');
+  });
+})();
+</script>
+</body>
+</html>

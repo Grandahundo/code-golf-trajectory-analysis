@@ -1,0 +1,1 @@
+def p(g):a=g[0].index(max(g[0]))+1;m=a-1;R=range(len(g));y={t for r in R for c in R if 0==g[r][c]and(r%a==m)^(c%a==m)for t in((r//a,c//a),(r//a+(r%a==m),c//a+(c%a==m)))};return[[g[r][c]or 3+(m in(r%a,c%a)or(r//a,c//a)in y)for c in R]for r in R]

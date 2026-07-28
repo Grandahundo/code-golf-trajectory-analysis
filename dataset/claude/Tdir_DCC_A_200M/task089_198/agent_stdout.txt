@@ -1,0 +1,11 @@
+The final solution is saved at `/workspace/workdir/Final.py` — **359 characters, 266/266 tests pass**.
+
+Here's a summary of the approach:
+
+**Algorithm:**
+1. **Find grid spacing** (`d`, `s`): Identify line rows as those where `2*sum(row) > n*max(row)`. The distance between consecutive line rows gives `d = s+1`, and `s = first_line_row % d`.
+2. **Build cell-level grid** (`c`) of size `z × z`, initialized to green (3)
+3. **Mark yellow cells**: For each permeable point (input positions on lines with value 0), mark the 1-2 adjacent cells as yellow (4)
+4. **Render output**: Line positions use `g[r][c] or 4`; cell positions use `c[cell_r][cell_c]`
+
+**Key challenge**: The 102-char target proved extremely difficult. The solution requires computing grid spacing (non-trivial), iterating over perm points, and expanding cell colors — operations that each require minimum character overhead even with aggressive golfing. The current 359-char solution uses flat-list cell storage and maximally compressed Python idioms (single-character names, inline `;` chaining, `r%d-s` shorthand for `r%d!=s`).

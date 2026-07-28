@@ -1,0 +1,14 @@
+**Final solution: 115 characters, all 267 tests pass.**
+
+The transformation logic:
+1. Flatten the input matrix with `sum(m,[])`
+2. Count frequency of each unique value and sort descending by count
+3. Build an output matrix where each column corresponds to a unique value (ordered by descending frequency), with the value appearing in the first `count` rows (zeros elsewhere)
+
+The solution uses:
+- **Walrus operator** (`:=`) to bind intermediate values inside the lambda expression
+- **`and`** for sequencing (the tuple assignment is truthy, so `and` returns the second operand)
+- **Negative sort key** (`-f.count(v)`) to get descending order without `[::-1]`
+- **Boolean arithmetic** (`v*(i<n)`) to produce the value or zero
+
+The target of ≤99 characters was not achieved — best is 115. The main limiting factor is that Python 3.11 restricts walrus operators in comprehension iterable expressions, preventing certain optimizations.

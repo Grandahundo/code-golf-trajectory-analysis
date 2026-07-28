@@ -1,0 +1,30 @@
+All 266 tests pass. Here's a summary of the solution:
+
+**Final: `workdir/Final.py` — 115 chars**
+
+```python
+p=lambda g:(i:=g.index(M:=max(g)))and[[2+(i>r)-(i<r)]*n+k[n*(n>0):]for r,k in enumerate(g)for n in[sum(M)//2+i-r]]
+```
+
+### How it works:
+
+1. **Finding the red line** (`g.index(max(g))`): The red row `[2,2,...,0,...]` is lexicographically max since all other rows are `[0,0,...]`. This gives both the row index `i` and the row `M` in one shot.
+
+2. **Computing l** (`sum(M)//2`): Each 2 contributes 2 to the row sum, so `sum//2` = count of 2s.
+
+3. **Value formula** (`2+(i>r)-(i<r)`): Gives 3 for rows above, 2 at the red row, 1 for rows below — all in 13 chars.
+
+4. **Row construction** (`[v]*n+k[n*(n>0):]`): 
+   - `n = l+i-r` = number of non-zero cells at row r
+   - `n>0`: `[v]*n + k[n:]` (fill n cells with v, then zeros from input)
+   - `n≤0`: `[] + k[0:]` (all zeros from input)
+   - The `n*(n>0)` converts negative n to 0 for correct slice indexing
+
+### Key golfing techniques:
+- `max(g)` + `g.index()` to find red row (saves ~15 chars vs enumerate+next)
+- `sum(M)//2` for l count (9 chars)
+- `n*(n>0)` for max(0,n) clamping (7 chars vs `max(0,n)` at 8)
+- Walrus operator for single-pass variable binding
+- No separate `l` variable — inlined via `sum(M)//2` in the n-computation
+
+**Gap to target**: 115 vs ≤93 (22 chars over). The reference solution likely uses an additional trick I haven't discovered, possibly involving a different mathematical formulation or Python-specific golf technique.

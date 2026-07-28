@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Code Golf — Conversation Viewer</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: #f5f5f5;
+    color: #222;
+    line-height: 1.5;
+  }
+  header {
+    background: #fff;
+    border-bottom: 1px solid #e0e0e0;
+    padding: 12px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  header h1 { font-size: 16px; font-weight: 600; }
+  header .meta { font-size: 12px; color: #888; margin-top: 2px; }
+  .controls {
+    padding: 12px 20px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .controls input[type="file"] { font-size: 13px; }
+  .controls select { font-size: 13px; padding: 4px 8px; }
+  .summary-bar {
+    padding: 8px 20px;
+    font-size: 13px;
+    color: #555;
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .summary-bar span { white-space: nowrap; }
+  .summary-bar .pass { color: #2e7d32; font-weight: 600; }
+  .summary-bar .fail { color: #c62828; font-weight: 600; }
+  .rounds-container { padding: 0 20px 40px; }
+  .card {
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    overflow: hidden;
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    cursor: pointer;
+    user-select: none;
+    font-size: 13px;
+  }
+  .card-header:hover { background: #fafafa; }
+  .card-header .role {
+    font-weight: 600;
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  .role-system  { background: #fce4ec; color: #c62828; }
+  .role-user    { background: #e3f2fd; color: #1565c0; }
+  .role-assistant { background: #e8f5e9; color: #2e7d32; }
+  .card-header .tokens {
+    font-size: 11px;
+    color: #999;
+    white-space: nowrap;
+  }
+  .card-header .status-tag {
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  .status-correct { background: #e8f5e9; color: #2e7d32; }
+  .status-wrong   { background: #fff3e0; color: #e65100; }
+  .status-crash   { background: #fce4ec; color: #c62828; }
+  .status-timeout { background: #fff8e1; color: #f57f17; }
+  .status-syntax_error, .status-parse_error, .status-api_error { background: #f3e5f5; color: #7b1fa2; }
+  .card-header .arrow { margin-left: auto; font-size: 11px; color: #bbb; transition: transform .15s; }
+  .card.open .card-header .arrow { transform: rotate(90deg); }
+  .card-header .preview {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    color: #999;
+    min-width: 0;
+  }
+  .card-body {
+    display: none;
+    padding: 0 14px 12px;
+    border-top: 1px solid #f0f0f0;
+  }
+  .card.open .card-body { display: block; }
+  .card-body pre {
+    background: #fafafa;
+    border: 1px solid #eee;
+    border-radius: 4px;
+    padding: 10px 14px;
+    font-size: 12px;
+    line-height: 1.4;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 500px;
+    overflow-y: auto;
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+  }
+  .card-body .code-block {
+    max-height: 400px;
+    overflow-y: auto;
+  }
+  .history-grid {
+    display: grid;
+    grid-template-columns: 60px 90px 80px 1fr;
+    gap: 2px 10px;
+    font-size: 12px;
+    padding: 6px 0;
+  }
+  .history-grid .hdr { font-weight: 600; color: #888; font-size: 11px; }
+  .no-data { padding: 40px; text-align: center; color: #999; font-size: 14px; }
+  .filter-bar {
+    display: flex;
+    gap: 6px;
+    padding: 0 20px 10px;
+    flex-wrap: wrap;
+  }
+  .filter-bar button {
+    font-size: 11px;
+    padding: 3px 10px;
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    background: #fff;
+    cursor: pointer;
+  }
+  .filter-bar button.active { background: #222; color: #fff; border-color: #222; }
+  @media (max-width: 600px) {
+    .card-header { font-size: 11px; gap: 6px; padding: 6px 10px; }
+    .card-body pre { font-size: 11px; padding: 8px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="title">Code Golf — Conversation Viewer</h1>
+  <div class="meta" id="meta">Drop a trajectory JSON to view</div>
+</header>
+
+<div class="controls">
+  <input type="file" id="fileInput" accept=".json">
+  <span style="font-size:12px;color:#999;">or select a sample:</span>
+  <select id="sampleSelect">
+    <option value="">— pick a result —</option>
+  </select>
+</div>
+
+<div class="summary-bar" id="summary"></div>
+
+<div class="filter-bar" id="filters">
+  <button data-filter="all" class="active">All</button>
+  <button data-filter="system">System</button>
+  <button data-filter="user">User</button>
+  <button data-filter="assistant">Assistant</button>
+  <button data-filter="correct">✅ Correct</button>
+  <button data-filter="error">❌ Errors</button>
+</div>
+
+<div class="rounds-container" id="container">
+  <div class="no-data">Load a JSON file to see the conversation</div>
+</div>
+
+<script>
+const TOKEN_RATIO = 3.5; // rough chars → tokens estimate
+
+function estimateTokens(text) {
+  return Math.round((text || '').length / TOKEN_RATIO);
+}
+
+function buildHistoryRow(h) {
+  const statusClass = `status-${h.status}`;
+  return `
+    <span style="font-size:11px">R${h.round}</span>
+    <span class="status-tag ${statusClass}">${h.status}</span>
+    <span>${h.bytes || '-'}B</span>
+    <span style="color:#999;font-size:11px">${h.elapsed_s?.toFixed(1) || '?'}s</span>`;
+}
+
+function render(data) {
+  const { messages, history, solved, bytes, code } = data;
+
+  // Title
+  const fname = data._filename || 'trajectory';
+  document.getElementById('title').textContent = fname;
+
+  // Meta
+  const nSys = messages.filter(m => m.role === 'system').length;
+  const nUser = messages.filter(m => m.role === 'user').length;
+  const nAsst = messages.filter(m => m.role === 'assistant').length;
+  const totalTokens = messages.reduce((s, m) => s + estimateTokens(m.content), 0);
+  document.getElementById('meta').innerHTML =
+    `${solved ? '✅ Solved' : '❌ Unsolved'} &nbsp;|&nbsp; Best: <b>${bytes || '?'}B</b> &nbsp;|&nbsp; Rounds: ${history?.length || '?'} &nbsp;|&nbsp; Messages: ${messages.length} (${nSys}S/${nUser}U/${nAsst}A) &nbsp;|&nbsp; ~${totalTokens.toLocaleString()} tokens`;
+
+  // Summary bar
+  const passCount = history?.filter(h => h.status === 'correct').length || 0;
+  const errCount = history?.filter(h => h.status !== 'correct').length || 0;
+  document.getElementById('summary').innerHTML =
+    `<span class="pass">✅ ${passCount} pass</span>` +
+    `<span class="fail">❌ ${errCount} fail/err</span>` +
+    (code ? `<span style="font-size:11px;color:#999;">Best code: ${code.length} chars</span>` : '');
+
+  // Build round map
+  const roundMap = {};
+  if (history) {
+    history.forEach(h => { roundMap[h.round] = h; });
+  }
+
+  // Build cards
+  let html = '';
+  let roundNum = 0;
+
+  messages.forEach((m, i) => {
+    const role = m.role;
+    const content = m.content || '';
+    const tokens = estimateTokens(content);
+
+    // Determine round number
+    if (role === 'user' && i > 1) roundNum++;
+    const h = roundMap[roundNum];
+
+    // Preview text (first line)
+    const firstLine = content.replace(/```[\s\S]*?```/g, '[code block]')
+      .split('\n')[0].substring(0, 120);
+
+    // Status
+    let statusHTML = '';
+    if (role === 'assistant' && h) {
+      const sc = `status-${h.status}`;
+      statusHTML = `<span class="status-tag ${sc}">${h.status}</span>`;
+      if (h.bytes) statusHTML += `<span style="font-size:10px;color:#999;">${h.bytes}B</span>`;
+    }
+
+    html += `
+    <div class="card" data-role="${role}" data-status="${h?.status || ''}">
+      <div class="card-header" onclick="this.parentElement.classList.toggle('open')">
+        <span class="role role-${role}">${role.toUpperCase()}</span>
+        ${statusHTML}
+        <span class="tokens">~${tokens.toLocaleString()} tok</span>
+        <span class="preview">${firstLine}</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="card-body">
+        <pre>${escapeHtml(content)}</pre>
+      </div>
+    </div>`;
+  });
+
+  // History summary at the bottom
+  if (history && history.length > 0) {
+    html += `<div class="card" style="margin-top:16px;">
+      <div class="card-header" onclick="this.parentElement.classList.toggle('open')">
+        <span class="role" style="background:#f5f5f5;color:#666;">📊 ROUND SUMMARY</span>
+        <span class="tokens">${history.length} rounds</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="card-body">
+        <div class="history-grid">
+          <span class="hdr">Round</span><span class="hdr">Status</span><span class="hdr">Bytes</span><span class="hdr">Time</span>
+          ${history.map(h => buildHistoryRow(h)).join('')}
+        </div>
+      </div>
+    </div>`;
+
+    // Best code
+    if (code) {
+      html += `<div class="card" style="margin-top:8px;">
+        <div class="card-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="role" style="background:#fff9c4;color:#f57f17;">🏆 BEST CODE</span>
+          <span class="tokens">${bytes}B</span>
+          <span class="arrow">▶</span>
+        </div>
+        <div class="card-body">
+          <pre class="code-block">${escapeHtml(code)}</pre>
+        </div>
+      </div>`;
+    }
+  }
+
+  document.getElementById('container').innerHTML = html;
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// ── File loading ────────────────────────────────
+
+document.getElementById('fileInput').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const data = JSON.parse(ev.target.result);
+      data._filename = file.name;
+      render(data);
+      // Reset filters
+      document.querySelectorAll('.filter-bar button').forEach(b => b.classList.remove('active'));
+      document.querySelector('.filter-bar button[data-filter="all"]').classList.add('active');
+    } catch (err) {
+      alert('Invalid JSON: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+});
+
+// ── Sample loading ──────────────────────────────
+
+async function loadSampleList() {
+  // Try to load from the same directory
+  try {
+    const resp = await fetch('results/mini-golf/');
+    const text = await resp.text();
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(text, 'text/html');
+    const links = [...doc.querySelectorAll('a')]
+      .map(a => a.textContent)
+      .filter(n => n.endsWith('.json'))
+      .sort();
+    const sel = document.getElementById('sampleSelect');
+    links.forEach(f => {
+      const opt = document.createElement('option');
+      opt.value = 'results/mini-golf/' + f;
+      opt.textContent = f.replace('deepseek-v4-pro_', '').replace('.json', '');
+      sel.appendChild(opt);
+    });
+  } catch(e) {
+    document.getElementById('sampleSelect').style.display = 'none';
+  }
+}
+
+document.getElementById('sampleSelect').addEventListener('change', function() {
+  const url = this.value;
+  if (!url) return;
+  fetch(url)
+    .then(r => r.json())
+    .then(data => {
+      data._filename = url.split('/').pop();
+      render(data);
+    })
+    .catch(err => alert('Failed to load: ' + err.message));
+});
+
+// ── Filters ─────────────────────────────────────
+
+document.getElementById('filters').addEventListener('click', function(e) {
+  if (e.target.tagName !== 'BUTTON') return;
+  const filter = e.target.dataset.filter;
+
+  // Update active button
+  this.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+
+  // Filter cards
+  document.querySelectorAll('.card').forEach(card => {
+    const role = card.dataset.role;
+    const status = card.dataset.status;
+    if (filter === 'all') { card.style.display = ''; }
+    else if (filter === 'error') { card.style.display = (status && status !== 'correct' && status !== '') ? '' : 'none'; }
+    else if (filter === 'correct') { card.style.display = status === 'correct' ? '' : 'none'; }
+    else { card.style.display = role === filter ? '' : 'none'; }
+  });
+});
+
+// ── Keyboard: ← → to navigate rounds ────────────
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    const cards = [...document.querySelectorAll('.card[data-role="assistant"]')];
+    if (!cards.length) return;
+    const openIdx = cards.findIndex(c => c.classList.contains('open'));
+    if (openIdx >= 0) cards[openIdx].classList.remove('open');
+    const next = e.key === 'ArrowRight'
+      ? Math.min((openIdx >= 0 ? openIdx : -1) + 1, cards.length - 1)
+      : Math.max((openIdx >= 0 ? openIdx : 1) - 1, 0);
+    cards[next].classList.add('open');
+    cards[next].scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+});
+
+// ── Init ────────────────────────────────────────
+loadSampleList();
+</script>
+</body>
+</html>

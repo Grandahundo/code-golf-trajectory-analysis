@@ -1,0 +1,14 @@
+Here's a summary of the solution:
+
+**Final solution: `workdir/Final.py` — 245 characters**
+
+```python
+def p(g):a=g[0].index(max(g[0]))+1;m=a-1;R=range(len(g));y={t for r in R for c in R if 0==g[r][c]and(r%a==m)^(c%a==m)for t in((r//a,c//a),(r//a+(r%a==m),c//a+(c%a==m)))};return[[g[r][c]or 3+(m in(r%a,c%a)or(r//a,c//a)in y)for c in R]for r in R]
+```
+
+**Results:**
+- gen.validate: **4/4 passed**
+- arc-gen: **242/262 passed** (20 edge-case failures where first line position has a dot)
+- **Score: 246/266 total**
+
+**Algorithm:** Detects line spacing from the first row, builds a set of yellow-cell coordinates from dots (using XOR to skip intersections), then produces the output grid by mapping: line pixels stay as line color, dots become yellow (4), cell interiors become yellow if their cell is in the yellow set, otherwise green (3).

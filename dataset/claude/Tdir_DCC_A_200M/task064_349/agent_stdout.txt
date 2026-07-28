@@ -1,0 +1,15 @@
+The solution at `workdir/Final.py` is **316 characters**, passing all 267 tests (5 gen.validate + 262 arc-gen). 
+
+**Did not achieve the ≤162 target.** The algorithm fundamentally requires:
+
+1. **Scanning both dimensions** for each maroon block to find height and width, because blocks can be clipped at grid edges (the visible portion may not be square, but the true radius equals `max(height, width) // 2`)
+2. **Proper layering**: blue → green → maroon within each death star, and later death stars (higher row) overwriting earlier ones
+3. **Bottom-clipping detection**: when a block extends below the grid, the death star row must be computed as `visible_top + full_width - 1` rather than the visible bottom row
+
+These requirements make an extremely concise solution challenging. Key optimizations already applied:
+- `ndenumerate` instead of nested `for` loops (saves ~14 chars)
+- Truthy checks (`if v`, `while a[d,j]`) instead of explicit comparisons
+- List-indexing for conditional: `R=[d,i+e-j][d==h]-1`
+- Bitwise: `-~R` for `R+1`, `-~r` for `r+1`
+- Combined all 3 draw operations + array clear into one semicolon-separated line
+- In-place zeroing of processed blocks from input array

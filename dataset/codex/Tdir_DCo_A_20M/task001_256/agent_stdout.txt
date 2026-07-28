@@ -1,0 +1,20 @@
+Here's a summary of what I achieved:
+
+**Final solution** saved to `workdir/Final.py` — **119 chars**, all 266 tests passing.
+
+**How it works:**
+
+The input has a single row of 2s (red line). The transformation fills:
+- **3s** (green) above the red line, forming an expanding triangle upward
+- **2s** (red) on the red line itself  
+- **1s** (blue) below, forming a shrinking triangle downward
+
+The row index `R` is found via `g.index(max(g))` (the red row is lexicographically largest). The length `L` is `sum(max(g))//2`. Each output row is built as: `[value] × (L+R-r)` filled cells, zero-padded and sliced to width.
+
+**Golfing techniques used:**
+- `max(g)` for finding the red row (vs `[*map(any,g)].index(1)` — saved 8 chars)
+- Slice-based row construction `([v]*n+[0]*W)[:W]` (vs double list comprehension — saved 3 chars)
+- `sum(m)//2` for counting 2s (vs `m.count(2)` — saved 1 char)
+- Walrus operator for single-expression lambda
+
+**Gap:** Target was ≤93. Best achieved is 119 (gap of 26). A ≤93 solution likely requires a more radical algorithmic reframing that I wasn't able to discover.

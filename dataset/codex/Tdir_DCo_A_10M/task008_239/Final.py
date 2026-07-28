@@ -1,0 +1,1 @@
+def p(a):s=sum(a,[]);d={s.count(x):x for x in s};return[[d[c]*(r<c)for c in sorted(d)[::-1]]for r in range(max(d))]

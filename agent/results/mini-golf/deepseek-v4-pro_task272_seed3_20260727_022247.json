@@ -1,0 +1,167 @@
+{
+  "solved": false,
+  "bytes": null,
+  "code": null,
+  "history": [
+    {
+      "round": 1,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 2,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 3,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 4,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 5,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 6,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 7,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 8,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 9,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 10,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 11,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 12,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 13,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 14,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 15,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 16,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 17,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 18,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 19,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 20,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 21,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 22,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 23,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 24,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 25,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 26,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 27,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 28,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 29,
+      "status": "api_error",
+      "error": "Connection error."
+    },
+    {
+      "round": 30,
+      "status": "api_error",
+      "error": "Connection error."
+    }
+  ],
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are a code golf expert participating in a 30-round iterative code golf competition.\n\n## Goal\nWrite the **shortest possible Python program** that defines `p(grid) -> grid` and passes ALL test cases.\n\n## Rules\n- `p` receives a nested list of ints and must return a nested list of ints (0-9 only).\n- Score = UTF-8 byte count of your code (fewer = better).\n- Define `p` as `def p(g):` or `p = lambda g:`.  Must be the callable name `p`.\n- Standard library only.  No numpy / scipy / third-party packages.\n- The judge auto-converts booleans → 0/1 and integral floats → ints (numpy.array_equal semantics).\n\n## Strategy\n1. Study the generator code — it IS the ground truth for the transformation rule.\n2. **First get a correct solution** (any length), then compress aggressively.\n3. In each round, try ONE optimization / new approach.  Verify by submitting.\n4. If stuck, try radically different approaches: different algorithms, data structures, builtins.\n\n## Output Format\nYour reply MUST contain a single ````python` code block with your complete program.\nOnly the LAST python block is judged.\nYou may also include brief reasoning before the code block."
+    },
+    {
+      "role": "user",
+      "content": "## Task: task272\n\n## Generator Code (ground truth for the transformation rule)\n```python\ndef generate(width=None, height=None, rows=None, cols=None):\n  \"\"\"Returns input and output grids according to the given parameters.\n\n  Args:\n    width: the width of the grid\n    height: the height of the grid\n    rows: a list of vertical coordinates where pixels should be placed\n    cols: a list of horizontal coordinates where pixels should be placed\n  \"\"\"\n  if width is None:\n    width, height = common.randint(3, 5), common.randint(3, 5)\n    pixels = common.random_pixels(width, height)\n    rows, cols = zip(*pixels)\n\n  grid, output = common.grids(width, height, common.black())\n  for r, c in zip(rows, cols):\n    output[r][c] = grid[r][c] = common.red()\n  pixels = common.edgefree_pixels(grid)\n  for r, c in pixels:\n    output[r][c] = common.blue()\n  return {\"input\": grid, \"output\": output}\n```\n\n## Training Examples\n### Example 1\n\nInput:\n022\n022\n200\n\nOutput:\n022\n022\n100\n\n### Example 2\n\nInput:\n2220\n0200\n0002\n0200\n\nOutput:\n2220\n0200\n0001\n0100\n\n### Example 3\n\nInput:\n2200\n0200\n2202\n0000\n0222\n\nOutput:\n2200\n0200\n2201\n0000\n0222\n\n### Example 4\n\nInput:\n220\n202\n020\n\nOutput:\n220\n201\n010\n\n## Status\nRound 1 / 30\n\n**Best so far: NONE** — you need to get ANY correct solution first.\n\nWrite your code in a ```python block.  Good luck!"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+p=lambda g:(f:=lambda i,j,v:0if(i,j)in v or i//10 or j//10 or g[i][j]else v.add((i,j))or 1+f(i+1,j,v)+f(i-1,j,v)+f(i,j+1,v)+f(i,j-1,v),r:=range(10),[[g[i][j]or 4-f(i,j,set())for j in r]for i in r])[2]

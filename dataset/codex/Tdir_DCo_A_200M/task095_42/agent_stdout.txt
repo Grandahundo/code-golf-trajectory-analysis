@@ -1,0 +1,14 @@
+The solution is complete and correct at **364 chars** — all 266 tests pass (gen.validate: 4/4, arc-gen: 262/262).
+
+**What it does:**
+1. Finds `m` (block size) by scanning the first green pixel run
+2. Defines a bounds-safe helper `V(i,j)` that returns the grid value or 0
+3. For every non-green cell, checks 4 offset-pair patterns — if both positions are green, the cell is cyan
+
+**Key challenge:** The target of ≤132 chars was not reached. The 364-char count is dominated by:
+- The 4 offset tuples `(m,-2*m,2*m,-m),(-2*m,m,-m,2*m),(m,2*m,2*m,m),(-2*m,-m,-m,-2*m)` (83 chars)
+- The `V` helper function definition (45 chars)
+- The m-finding code (61 chars)
+- Cell iteration and bounds checking
+
+A ≤132-char solution would likely need a fundamentally different insight — perhaps a convolution kernel, a cellular-automaton rule, or encoding the entire transformation as a closed-form mathematical expression without explicit box detection.

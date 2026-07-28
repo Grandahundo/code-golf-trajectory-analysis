@@ -1,0 +1,1 @@
+def p(g):s=sum(g,[]);f=s.count;u=sorted({*s},key=f)[::-1];return[[v*(f(v)>r)for v in u]for r in range(f(u[0]))]

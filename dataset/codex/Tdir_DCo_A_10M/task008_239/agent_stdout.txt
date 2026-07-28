@@ -1,0 +1,23 @@
+## Summary
+
+**Final solution:** `workdir/Final.py` — **115 chars**, all 267 tests passing.
+
+```python
+def p(a):s=sum(a,[]);d={s.count(x):x for x in s};return[[d[c]*(r<c)for c in sorted(d)[::-1]]for r in range(max(d))]
+```
+
+**What it does:**
+- Flattens the input grid with `sum(a,[])`
+- Builds a dict mapping `{frequency: value}` (valid since all frequencies are unique)
+- Iterates sorted descending frequencies; for each row `r`, outputs value if `r < frequency`, else `0`
+
+**Gap to ≤99 target:** 16 chars over. Approaches explored but all longer:
+- NumPy (~138+, import overhead)
+- `collections.Counter` (~127+, import overhead)
+- Lambda + walrus (~118-121, assignment overhead)
+- Zip/transpose (~124+, `map(list,zip(...))` overhead)
+- `exec()` (scoping issues, longer)
+- `for-in-[list]` trick to bind variables (~130+)
+- Pairs `(count,value)` instead of dict (~116-117)
+
+A fundamentally different insight (possibly leveraging the input's spiral generation structure rather than treating it as a generic frequency-count problem) would be needed to reach ≤99.

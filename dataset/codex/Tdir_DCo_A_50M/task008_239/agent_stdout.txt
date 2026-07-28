@@ -1,0 +1,18 @@
+## **Verification**
+
+All 267 tests pass with the 111-char solution saved at `workdir/Final.py`.
+
+**Solution:**
+```python
+def p(g):s=sum(g,[]);f=s.count;u=sorted({*s},key=f)[::-1];return[[v*(f(v)>r)for v in u]for r in range(f(u[0]))]
+```
+
+**How it works:**
+- `sum(g,[])` — flattens the 2D grid
+- `f=s.count` — caches the `.count` method for compact reuse
+- `sorted({*s},key=f)[::-1]` — unique values sorted by frequency descending
+- `[[v*(f(v)>r)for v in u]for r in range(f(u[0]))]` — builds the histogram matrix: row `r` has value `v` when `f(v) > r`, else `0`
+
+**Character count:** 111 (target was ≤99)
+
+Despite extensive golfing across 17+ variations (lambda, dict-based, Counter, column-zip, walrus tricks, nested comprehensions), I couldn't bridge the 12-char gap. The reference solution likely uses a more compact algorithmic encoding or a Python trick I didn't discover.

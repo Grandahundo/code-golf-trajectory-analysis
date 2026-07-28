@@ -1,0 +1,84 @@
+# Code Golf Agent Docker Image
+# =============================
+# Builds an image with all tools needed by the agent to solve Code Golf tasks:
+#   - Node.js 22 + four Agent CLIs (claude-code, codex, gemini-cli, opencode)
+#   - Python 3.11 + numpy (required by verify.py)
+#   - bash, git, curl, ca-certificates
+#   - Ready for custom agents via --agent custom --agent-cmd YOUR_BINARY
+#
+# Note: hermes is NOT included by default (its installer clones from GitHub
+# and is too slow/unreliable in some build environments). Use:
+#   --agent hermes   (EvalScope will auto-install at runtime if needed)
+#   --agent custom --agent-cmd YOUR_BINARY   (bring your own agent)
+#
+# Usage:
+#   docker build -f Dockerfile.agent -t code-golf-agent:latest .
+
+FROM python:3.11-slim
+
+# Node.js major version (22 LTS — required by gemini-cli, opencode;
+# backward-compatible with claude-code and codex which need ≥20)
+ARG NODE_MAJOR=22
+
+# ── Install system dependencies ────────────────────────────────────────
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    gnupg \
+    ca-certificates \
+    bash \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+# ── Install Node.js ────────────────────────────────────────────────────
+RUN curl -fsSL https://deb.nodesource.com/setup_${NODE_MAJOR}.x | bash - \
+    && apt-get install -y nodejs \
+    && rm -rf /var/lib/apt/lists/* \
+    && node --version && npm --version
+
+# ── Install Python dependencies ────────────────────────────────────────
+RUN pip install --no-cache-dir numpy
+
+# ── Install Agent CLIs ─────────────────────────────────────────────────
+# Four built-in CLIs (all npm packages, install in seconds).
+# For hermes or custom agents, use --agent hermes (auto-install) or
+# --agent custom --agent-cmd YOUR_BINARY.
+
+# Anthropic Claude Code (Anthropic Messages API → Bridge)
+RUN npm install -g @anthropic-ai/claude-code \
+    && claude --version
+
+# OpenAI Codex CLI (OpenAI Responses API → Bridge)
+RUN npm install -g @openai/codex \
+    && codex --version
+
+# Google Gemini CLI (Gemini generateContent API → Bridge)
+RUN npm install -g @google/gemini-cli \
+    && gemini --version
+
+# OpenCode (OpenAI Responses API → Bridge)
+RUN npm install -g opencode-ai \
+    && opencode --version
+
+# ── Workspace ──────────────────────────────────────────────────────────
+# /workspace is where task files are mounted (read-only) and where the
+# agent writes output (workdir/).  The mount points are:
+#   /workspace/common.py   (ro) — shared utilities
+#   /workspace/verify.py   (ro) — verification script
+#   /workspace/agent.md    (ro) — quick-start guide
+#   /workspace/CLAUDE.md   (ro) — detailed instructions
+#   /workspace/gen.py      (ro) — task generator
+#   /workspace/data.json   (ro) — task data
+#   /workspace/workdir/    (rw) — agent writes code here (container dir)
+WORKDIR /workspace
+
+# Pre-create the writable workdir (mounted files overlay correctly on Linux)
+RUN mkdir -p /workspace/workdir
+
+# ── Environment variables for bridge mode ──────────────────────────────
+# These are injected by EvalScope's bridge runner at container start time.
+# Setting defaults here documents what the agent expects.
+ENV IS_SANDBOX=1
+ENV CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+ENV PYTHONUNBUFFERED=1
+
+ENTRYPOINT ["/bin/bash"]

@@ -1,0 +1,25 @@
+My final solution is confirmed at **265 characters**, passing all 267 tests (5 gen.validate + 262 arc-gen). 
+
+The target was ≤162 characters, which I was unable to meet with the explicit block-finding approach. The algorithm requires:
+1. Identifying each maroon rectangle's top-left corner
+2. Computing its height and width  
+3. Drawing blue below, green around, and maroon in place
+
+This is around 265 chars at minimum using numpy slice assignment. Here's the final code:
+
+```python
+from numpy import*
+def p(g):
+ g=array(g);o=0*g
+ for r,c in argwhere(g>8):
+  if(r<1or g[r-1,c]^9)and(c<1or g[r,c-1]^9):h=[*g[r:,c],0].index(0);w=[*g[r,c:],0].index(0);R=w//2;o[r+h:,c:c+w]=1;o[(r>R)*(r-R):r+h+R,(c>R)*(c-R):c+w+R]=3;o[r:r+h,c:c+w]=9
+ return o.tolist()
+```
+
+Key golf techniques used:
+- `from numpy import*` eliminates `n.` prefix
+- `o=0*g` for zero-initialized array
+- `argwhere(g>8)` finds all maroon positions
+- `[*g[r:,c],0].index(0)` for block height/width (counts consecutive 9s)
+- `(r>R)*(r-R)` replaces `max(0,r-R)` (numpy shadows built-in max)
+- Numpy slice assignment `o[a:b,c:d]=v` is far shorter than nested loops

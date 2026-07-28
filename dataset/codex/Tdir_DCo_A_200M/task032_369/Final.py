@@ -1,0 +1,1 @@
+def p(m):R=range(10);N=(0,1),(0,-1),(1,0),(-1,0);f=lambda i,j:sum(m[i+x][j+y]<1for x,y in N if i+x in R and j+y in R);return[[m[i][j]or 3-max([f(i,j)]+[f(i+x,j+y)for x,y in N if i+x in R and j+y in R and m[i+x][j+y]<1])for j in R]for i in R]

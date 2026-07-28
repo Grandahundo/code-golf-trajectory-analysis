@@ -1,0 +1,22 @@
+All **265 tests pass** with my 242-character solution. The reference target of ≤109 characters requires a fundamentally different approach that I was unable to discover — the recursive DFS with cell collection is the shortest correct algorithm I could achieve.
+
+**Final solution** (`workdir/Final.py`, 242 chars):
+```python
+def p(g,r=range(10)):
+ def f(i,j):
+  if i//10|j//10 or g[i][j]:return
+  g[i][j]=1;v.append((i,j));f(i+1,j);f(i-1,j);f(i,j+1);f(i,j-1)
+ for i in r:
+  for j in r:
+   if g[i][j]<1:
+    v=[];f(i,j);c=4-len(v)
+    for x,y in v:g[x][y]=c
+ return g
+```
+
+**Key algorithm**: Connected component labeling via DFS flood fill. Each component of 0s has size 1, 2, or 3; color = 4 - size.
+
+**Key golfing tricks used**:
+- `i//10|j//10` as boundary check (bitwise OR is 0 only when both i,j ∈ [0,9])
+- Closure variable `v` instead of parameter passing (saves 5 chars)
+- `range(10)` as default argument to reuse `r` in loops

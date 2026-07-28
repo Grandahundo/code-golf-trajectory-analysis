@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task 104 — Solution Evolution Tree (8 Seeds)</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:#fafafa;color:#1a1a1a}
+  header{background:#fff;border-bottom:1px solid #e0e0e0;padding:14px 24px}
+  header h1{font-size:16px;font-weight:600}
+  header .sub{font-size:12px;color:#888;margin-top:2px}
+
+  /* ── seed toggle bar ── */
+  .seed-bar{display:flex;justify-content:center;gap:8px;padding:12px;flex-wrap:wrap}
+  .seed-btn{font-size:11px;padding:5px 14px;border:1.5px solid #ddd;border-radius:16px;background:#fff;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:5px}
+  .seed-btn:hover{border-color:#999}
+  .seed-btn.on{color:#fff;font-weight:600}
+  .seed-btn.s1.on{background:#42a5f5;border-color:#42a5f5}
+  .seed-btn.s2.on{background:#66bb6a;border-color:#66bb6a}
+  .seed-btn.s3.on{background:#ffa726;border-color:#ffa726}
+  .seed-btn.s4.on{background:#ab47bc;border-color:#ab47bc}
+  .seed-btn.s5.on{background:#26c6da;border-color:#26c6da}
+  .seed-btn.all.on{background:#555;border-color:#555}
+  .seed-dot{width:8px;height:8px;border-radius:2px;display:inline-block}
+  .seed-dot.s1{background:#90caf9}.seed-dot.s2{background:#a5d6a7}.seed-dot.s3{background:#ffcc80}
+  .seed-dot.s4{background:#ce93d8}.seed-dot.s5{background:#80deea}
+
+  #tree{display:flex;justify-content:center;padding:30px 20px 60px;overflow-x:auto}
+  svg{min-width:1600px}
+
+  /* ── node style ── */
+  .node-group{cursor:pointer;transition:opacity .2s}
+  .node-group:hover .node-rect{stroke:#333}
+  .node-group.dimmed{opacity:.15}
+  .node-group.highlight-path{opacity:1}
+  .node-group.highlight-path .node-rect{stroke-width:3;filter:drop-shadow(0 0 5px rgba(0,0,0,.25))}
+
+  .node-rect{fill:#fff;stroke:#ccc;stroke-width:1.5;rx:6}
+  .node-rect.s1{fill:#e3f2fd;stroke:#90caf9}
+  .node-rect.s2{fill:#e8f5e9;stroke:#a5d6a7}
+  .node-rect.s3{fill:#fff3e0;stroke:#ffcc80}
+  .node-rect.s4{fill:#f3e5f5;stroke:#ce93d8}
+  .node-rect.s5{fill:#e0f7fa;stroke:#80deea}
+  .node-rect.root{fill:#f5f5f5;stroke:#999}
+  .node-rect.branch{fill:#fce4ec;stroke:#ef9a9a}
+  .node-rect.branch-new{fill:#ede7f6;stroke:#b39ddb}
+  .node-rect.terminal{stroke-width:3;filter:drop-shadow(0 0 4px rgba(0,0,0,.2))}
+  .node-text{font-size:11px;font-family:'SF Mono','Fira Code',monospace;fill:#333;text-anchor:middle}
+  .node-bytes{font-size:12px;font-weight:700;fill:#222;text-anchor:middle}
+  .node-round{font-size:9px;fill:#999;text-anchor:middle}
+  .edge{stroke:#ccc;stroke-width:1.2;fill:none;transition:opacity .2s}
+  .edge.dimmed{opacity:.08}
+  .edge.highlight-path{opacity:1;stroke:#333;stroke-width:2.5}
+
+  .legend{display:flex;justify-content:center;gap:20px;padding:6px 10px;font-size:10px;color:#888;flex-wrap:wrap}
+  .legend span{display:flex;align-items:center;gap:4px}
+  .legend .dot{width:10px;height:10px;border-radius:2px;border:1px solid rgba(0,0,0,.15)}
+
+  #detail{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:2px solid #e0e0e0;max-height:45vh;overflow-y:auto;display:none;z-index:20;box-shadow:0 -4px 12px rgba(0,0,0,.08)}
+  #detail.open{display:block}
+  #detail .close-btn{position:sticky;top:0;float:right;background:none;border:none;font-size:18px;cursor:pointer;padding:6px 12px;z-index:1}
+  #detail .code-block{font-family:'SF Mono','Fira Code',monospace;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-word;padding:16px 24px 24px;background:#fafafa;border:1px solid #eee;margin:8px 16px 16px;border-radius:4px;max-height:300px;overflow:auto}
+  #detail .info-bar{display:flex;gap:20px;padding:12px 24px 0;font-size:12px;color:#888}
+  #detail .info-bar b{color:#333}
+  #detail .title-bar{padding:12px 24px 0;font-size:14px;font-weight:600}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Task 104 — Solution Evolution Tree</h1>
+  <div class="sub">8 seeds · 54 improvements · 126B–235B · Click a seed button to highlight its path</div>
+</header>
+
+<div class="seed-bar" id="seedBar">
+  <button class="seed-btn all on" data-seed="all">All</button>
+  <button class="seed-btn s1" data-seed="1"><span class="seed-dot s1"></span> Seed 1 (198B / 162B)</button>
+  <button class="seed-btn s2" data-seed="2"><span class="seed-dot s2"></span> Seed 2 (148B / 139B)</button>
+  <button class="seed-btn s3" data-seed="3"><span class="seed-dot s3"></span> Seed 3 (173B / 150B)</button>
+  <button class="seed-btn s4" data-seed="4"><span class="seed-dot s4"></span> Seed 4 (164B) ✨</button>
+  <button class="seed-btn s5" data-seed="5"><span class="seed-dot s5"></span> Seed 5 (126B) 🏆</button>
+</div>
+
+<div id="tree"></div>
+<div id="detail">
+  <button class="close-btn" onclick="closeDetail()">✕</button>
+  <div class="title-bar" id="detailTitle"></div>
+  <div class="info-bar" id="detailInfo"></div>
+  <div class="code-block" id="detailCode"></div>
+</div>
+
+<script>
+// ── tree data ────────────────────────────────
+
+const DATA = {
+  root: {id:"root", label:"Task 104", sub:"3×3 → 9×9 block placement\n8 seeds · 54 versions", byte:null, round:null, seed:null, code:null,
+    children:["branch-lambda","branch-def"]},
+
+  // Level 1
+  "branch-lambda": {id:"branch-lambda", label:"Lambda 路线", sub:"p=lambda g:...\n单表达式", branch:true,
+    children:["s1-chain","branch-lookup"]},
+  "branch-def": {id:"branch-def", label:"Def 路线", sub:"def p(g):...\n多语句", branch:true,
+    children:["branch-fill","branch-concat"]},
+
+  // Lambda sub-branches
+  "s1-chain": {id:"s1-chain", label:"Lambda 渐进压缩", sub:"s1: 235→198B\n手工查表+布尔优化", branch:true, children:["s1r4"]},
+  "branch-lookup": {id:"branch-lookup", label:"Lambda 查表字符串", sub:"s4: 213→164B\n预计算36-char查表", branch:true, cls:"branch-new", children:["s4r1"]},
+
+  // Def sub-branches
+  "branch-fill": {id:"branch-fill", label:"创建矩阵 → 填充", sub:"o=[[0]*9...]\nfor ... o[r+i][c:c+4]=[3]*4", branch:true,
+    children:["s2-chain","s3-chain","s1e-chain"]},
+  "branch-concat": {id:"branch-concat", label:"直接拼接行", sub:"return z*r + blocks*4 + z*(1-r)\n不创建空矩阵", branch:true,
+    children:["s2-concat","s2e-concat","s3e-concat","s5-chain"]},
+
+  // ── Seed 1 original (lambda) ──
+  s1r4:  {id:"s1r4", seed:"1", round:4,  byte:235, code:"p=lambda g:[[3 if(r1<=r<r1+4)&(c1<=c<c1+4)|(r2<=r<r2+4)&(c2<=c<c2+4)else 0 for c in range(9)]for(r1,c1,r2,c2)in[[(0,0,4,4),(0,5,4,1),(1,4,5,0),(1,1,5,5)][0 if g[0][0]>2 else 1 if g[0][2]>2 else 2 if g[2][0]>2 else 3]]for r in range(9)]", children:["s1r7"]},
+  s1r7:  {id:"s1r7", seed:"1", round:7,  byte:218, code:"p=lambda g:[[((r1<=r<r1+4)&(c1<=c<c1+4)|(r2<=r<r2+4)&(c2<=c<c2+4))*3 for c in range(9)]for(r1,c1,r2,c2)in[((0,0,4,4),(0,5,4,1),(1,4,5,0),(1,1,5,5))[(300,30,3,0).index(g[0][0]*100+g[0][2]*10+g[2][0])]]for r in range(9)]", children:["s1r8"]},
+  s1r8:  {id:"s1r8", seed:"1", round:8,  byte:217, code:"p=lambda g:[[((r1<=r<r1+4)&(c1<=c<c1+4)|(r2<=r<r2+4)&(c2<=c<c2+4))*3 for c in range(9)]for(r1,c1,r2,c2)in[(0,0,4,4,0,5,4,1,1,4,5,0,1,1,5,5)[(300,30,3,0).index(g[0][0]*100+g[0][2]*10+g[2][0])*4:][:4]]for r in range(9)]", children:["s1r11"]},
+  s1r11: {id:"s1r11",seed:"1", round:11, byte:212, code:"p=lambda g:[[((0<=r-r1<4)&(0<=c-c1<4)|(0<=r-r2<4)&(0<=c-c2<4))*3for c in range(9)]for(r1,c1,r2,c2)in[(0,0,4,4,0,5,4,1,1,4,5,0,1,1,5,5)[[300,30,3,0].index(g[0][0]*100+g[0][2]*10+g[2][0])*4:][:4]]for r in range(9)]", children:["s1r14"]},
+  s1r14: {id:"s1r14",seed:"1", round:14, byte:206, code:"p=lambda g:[[((0<=r-r1<4)&(0<=c-c1<4)|(0<=r-r2<4)&(0<=c-c2<4))*3for c in range(9)]for(r1,c1,r2,c2)in[(0,0,4,4,0,5,4,1,1,4,5,0,1,1,5,5)[(12,8,4,0,0)[(g[0][0]*4+g[0][2]*2+g[2][0])//3]:][:4]]for r in range(9)]", children:["s1r17"]},
+  s1r17: {id:"s1r17",seed:"1", round:17, byte:198, code:"p=lambda g:[[((0<=r-a<4)&(0<=c-b<4)|(0<=r-d<4)&(0<=c-e<4))*3for c in range(9)]for(a,b,d,e)in[(0,0,4,4,0,5,4,1,1,4,5,0,1,1,5,5)[(12,8,4,0,0)[(g[0][0]*4+g[0][2]*2+g[2][0])//3]:][:4]]for r in range(9)]", children:[], terminal:true},
+
+  // ── Seed 4 (lambda lookup string) ──
+  s4r1:  {id:"s4r1", seed:"4", round:1,  byte:213, code:"def p(g):q=(g[0][2]==3)+2*(g[2][0]==3)+3*(g[2][2]==3);o=[[0]*9 for _ in range(9)];exec('for r0,c0 in[(q//2,[0,5,4,1][q]),(q//2+4,[4,1,0,5][q])]:\\n for i in range(4):\\n  for j in range(4):o[r0+i][c0+j]=3');return o", children:["s4r4"]},
+  s4r4:  {id:"s4r4", seed:"4", round:4,  byte:178, code:"p=lambda g:(lambda q:[[0]*9 if (c:=int('111155550666622220055551111022226666'[q*9+r])-1)<0 else [0]*c+[3]*4+[0]*(5-c) for r in range(9)])((g[0][2]>2)+2*(g[2][0]>2)+3*(g[2][2]>2))", children:["s4r7"]},
+  s4r7:  {id:"s4r7", seed:"4", round:7,  byte:164, code:"p=lambda g:[[0]*9 if(c:=int('111155550666622220055551111022226666'[((g[0][2]>2)+2*(g[2][0]>2)+3*(g[2][2]>2))*9+r])-1)<0 else c*[0]+[3]*4+(5-c)*[0]for r in range(9)]", children:[], terminal:true},
+
+  // ── Seed 2 original (def → fill) ──
+  "s2-chain": {id:"s2-chain", label:"s2: index→membership→0**", sub:"201→156B, 8 steps\n3 in g[2] 替代 index(3)", branch:true, children:["s2r1"]},
+  s2r1:  {id:"s2r1", seed:"2", round:1,  byte:201, code:"def p(g):\n o=[[0]*9for _ in range(9)]\n for r,c in[[[0,0],[4,4]],[[0,5],[4,1]],[[1,4],[5,0]],[[1,1],[5,5]]][(g[0][0],g[0][2],g[2][0],g[2][2]).index(3)]:\n  for i in range(4):o[r+i][c:c+4]=[3]*4\n return o", children:["s2r4"]},
+  s2r4:  {id:"s2r4", seed:"2", round:4,  byte:190, code:"def p(g):\n o=[[0]*9for _ in[0]*9]\n q=(g[0][0],g[0][2],g[2][0],g[2][2]).index(3)\n c1,c2=((0,4),(5,1),(4,0),(1,5))[q]\n for i in range(4):o[q//2+i][c1:c1+4]=o[q//2+4+i][c2:c2+4]=[3]*4\n return o", children:["s2r16"]},
+  s2r16: {id:"s2r16",seed:"2", round:16, byte:189, code:"def p(g):\n o=[[0]*9for _ in[0]*9];q=(g[0][0],g[0][2],g[2][0],g[2][2]).index(3)\n c1,c2=((0,4),(5,1),(4,0),(1,5))[q]\n for i in range(4):o[q//2+i][c1:c1+4]=o[q//2+4+i][c2:c2+4]=[3]*4\n return o", children:["s2r17"]},
+  s2r17: {id:"s2r17",seed:"2", round:17, byte:176, code:"def p(g):\n o=[[0]*9for _ in[0]*9];r1=3 not in g[0]\n c1,c2=[[(0,4),(5,1)],[(4,0),(1,5)]][r1][g[r1*2][0]<3]\n for i in range(4):o[r1+i][c1:c1+4]=o[r1+4+i][c2:c2+4]=[3]*4\n return o", children:["s2r18"]},
+  s2r18: {id:"s2r18",seed:"2", round:18, byte:165, code:"def p(g):\n o=[[0]*9for _ in[0]*9];r=3 not in g[0]\n a,b=[[(0,4),(5,1)],[(4,0),(1,5)]][r][g[r*2][0]<3]\n for i in range(4):o[r+i][a:a+4]=o[r+4+i][b:b+4]=[3]*4\n return o", children:["s2r19"]},
+  s2r19: {id:"s2r19",seed:"2", round:19, byte:159, code:"def p(g):\n o=[[0]*9for _ in[0]*9];r=3 in g[2];a,b=((0,4),(5,1),(4,0),(1,5))[r*2+(g[r*2][0]<3)]\n for i in range(4):o[r+i][a:a+4]=o[r+4+i][b:b+4]=[3]*4\n return o", children:["s2r20"]},
+  s2r20: {id:"s2r20",seed:"2", round:20, byte:157, code:"def p(g):\n o=[[0]*9for _ in[0]*9];r=3 in g[2];a,b=((0,4),(5,1),(4,0),(1,5))[r*2+0**g[r*2][0]]\n for i in 0,1,2,3:o[r+i][a:a+4]=o[r+4+i][b:b+4]=[3]*4\n return o", children:["s2r23"]},
+  s2r23: {id:"s2r23",seed:"2", round:23, byte:156, code:"def p(g):\n o=[[0]*9for _ in[0]*9];r=3in g[2];a,b=((0,4),(5,1),(4,0),(1,5))[r*2+0**g[r*2][0]]\n for i in 0,1,2,3:o[r+i][a:a+4]=o[r+4+i][b:b+4]=[3]*4\n return o", children:[]},
+
+  // ── Seed 3 original (def → fill) ──
+  "s3-chain": {id:"s3-chain", label:"s3: index→bitwise", sub:"186→173B, 4 steps\n位运算编码象限", branch:true, children:["s3r8"]},
+  s3r8:  {id:"s3r8", seed:"3", round:8,  byte:186, code:"def p(g):\n q=(g[0][0],g[0][2],g[2][0],g[2][2]).index(3)\n o=[[0]*9 for _ in range(9)]\n for r,c in((q//2*5,q%2*5),(4-3*(q//2),4-3*(q%2))):\n  for i in range(4):o[r+i][c:c+4]=[3]*4\n return o", children:["s3r11"]},
+  s3r11: {id:"s3r11",seed:"3", round:11, byte:180, code:"def p(g):\n q=(g[0][0],g[0][2],g[2][0],g[2][2]).index(3)\n o=[9*[0]for _ in[0]*9]\n for r,c in((q//2*5,q%2*5),(4-3*(q//2),4-3*(q%2))):\n  for i in 0,1,2,3:o[r+i][c:c+4]=[3]*4\n return o", children:["s3r12"]},
+  s3r12: {id:"s3r12",seed:"3", round:12, byte:177, code:"def p(g):\n q=(g[0][0],g[0][2],g[2][0],g[2][2]).index(3);a=q//2;b=q%2\n o=[9*[0]for _ in[0]*9]\n for r,c in(a*5,b*5),(4-3*a,4-3*b):\n  for i in 0,1,2,3:o[r+i][c:c+4]=[3]*4\n return o", children:["s3r14"]},
+  s3r14: {id:"s3r14",seed:"3", round:14, byte:173, code:"def p(g):\n q=(g[0][2]&1)+2*(g[2][0]&1)+3*(g[2][2]&1);a=q//2;b=q%2;o=[9*[0]for _ in[0]*9]\n for r,c in(a*5,b*5),(4-3*a,4-3*b):\n  for i in 0,1,2,3:o[r+i][c:c+4]=[3]*4\n return o", children:[], terminal:true},
+
+  // ── Seed 1 extra (def → fill) ──
+  "s1e-chain": {id:"s1e-chain", label:"s1 extra: def+index", sub:"165→162B, 2 steps\n从lambda转到def", branch:true, cls:"branch-new", children:["s1r2e"]},
+  s1r2e: {id:"s1r2e",seed:"1", round:2, byte:165, code:"def p(g):\n q=[*g[0][::2],*g[2][::2]].index(3)\n o=[[0]*9for _ in[0]*9]\n for k in 0,1:\n  r=c=(q>1)+4*k\n  if q%3:c=5-c\n  for R in range(4):o[r+R][c:c+4]=[3]*4\n return o", children:["s1r3e"]},
+  s1r3e: {id:"s1r3e",seed:"1", round:3, byte:162, code:"def p(g):\n q=(g[0][::2]+g[2][::2]).index(3)\n o=[[0]*9for _ in[0]*9]\n for k in 0,1:\n  r=c=(q>1)+4*k\n  if q%3:c=5-c\n  for row in o[r:r+4]:row[c:c+4]=[3]*4\n return o", children:[], terminal:true},
+
+  // ── Seed 2 original concat ──
+  "s2-concat": {id:"s2-concat", label:"s2: 重构→拼接行", sub:"152→148B\n放弃矩阵填充", branch:true, children:["s2r28"]},
+  s2r28: {id:"s2r28",seed:"2", round:28, byte:152, code:"def p(g):\n r=3in g[2];a,b=((0,4),(5,1),(4,0),(1,5))[r*2+0**g[r*2][0]]\n return[[0]*9]*r+[[0]*a+[3]*4+[0]*(5-a)]*4+[[0]*b+[3]*4+[0]*(5-b)]*4+[[0]*9]*(1-r)", children:["s2r29"]},
+  s2r29: {id:"s2r29",seed:"2", round:29, byte:148, code:"def p(g):r=3in g[2];a,b=((0,4),(5,1),(4,0),(1,5))[r*2+0**g[r*2][0]];z=[[0]*9];return z*r+[[0]*a+[3]*4+[0]*(5-a)]*4+[[0]*b+[3]*4+[0]*(5-b)]*4+z*(1-r)", children:[], terminal:true},
+
+  // ── Seed 2 extra (weighted + XOR) ──
+  "s2e-concat": {id:"s2e-concat", label:"s2 extra: weighted→XOR", sub:"200→139B\nq^2 互补块索引", branch:true, cls:"branch-new", children:["s2r1e"]},
+  s2r1e: {id:"s2r1e",seed:"2", round:1, byte:200, code:"def p(g):\n q=(g[0][2]==3)+2*(g[2][0]==3)+3*(g[2][2]==3)\n c1=(0,5,4,1)[q]\n c2=(c1+4)%8\n R=[0]*c1+[3]*4+[0]*(5-c1)\n S=[0]*c2+[3]*4+[0]*(5-c2)\n Z=[0]*9\n return [R]*4+[S]*4+[Z] if q<2 else [Z]+[R]*4+[S]*4", children:["s2r9e"]},
+  s2r9e: {id:"s2r9e",seed:"2", round:9, byte:141, code:"def p(g):q=(g[0][2]+2*g[2][0]+3*g[2][2])//3;L=[[0]*c+[3]*4+[0]*(5-c)for c in(0,5,4,1)];Z=[[0]*9];return Z*(q>1)+[L[q]]*4+[L[q+2&3]]*4+Z*(q<2)", children:["s2r10e"]},
+  s2r10e:{id:"s2r10e",seed:"2", round:10, byte:139, code:"def p(g):q=(g[0][2]+2*g[2][0]+3*g[2][2])//3;L=[[0]*c+[3]*4+[0]*(5-c)for c in(0,5,4,1)];Z=[[0]*9];return Z*(q>1)+[L[q]]*4+[L[q^2]]*4+Z*(q<2)", children:[], terminal:true},
+
+  // ── Seed 3 extra (marathon compression) ──
+  "s3e-concat": {id:"s3e-concat", label:"s3 extra: 渐进压缩", sub:"237→150B, 13 steps\n30轮持续优化", branch:true, cls:"branch-new", children:["s3r3e"]},
+  s3r3e: {id:"s3r3e",seed:"3", round:3, byte:237, code:"def p(g):\n q=0 if g[0][0]==3 else 1 if g[0][2]==3 else 2 if g[2][0]==3 else 3\n r1,c1,r2,c2=((0,0,4,4),(0,5,4,1),(1,4,5,0),(1,1,5,5))[q]\n o=[[0]*9 for _ in[0]*9]\n for i in 0,1,2,3:\n  o[r1+i][c1:c1+4]=[3]*4;o[r2+i][c2:c2+4]=[3]*4\n return o", children:["s3r10e"]},
+  s3r10e:{id:"s3r10e",seed:"3", round:10, byte:170, code:"def p(g):\n q=(g[0][2]+2*g[2][0]+3*g[2][2])//3;a,b=map(int,'05414105'[q::4])\n o=[[0]*9 for _ in[0]*9]\n for i in 0,1,2,3:o[q//2+i][a:a+4]=o[q//2+4+i][b:b+4]=[3]*4\n return o", children:["s3r13e"]},
+  s3r13e:{id:"s3r13e",seed:"3", round:13, byte:166, code:"def p(g):\n q=(g[0][2]+2*g[2][0]+3*g[2][2])//3;a,b=map(int,'05414105'[q::4])\n z=[[0]*9]\n return z*(q//2)+[[0]*a+[3]*4+[0]*(5-a)]*4+[[0]*b+[3]*4+[0]*(5-b)]*4+z*(1-q//2)", children:["s3r26e"]},
+  s3r26e:{id:"s3r26e",seed:"3", round:26, byte:150, code:"def p(g):x,y,z=g;q=(x[2]+2*z[0]+3*z[2])//3;a,b=(0,5,4,1,4,1,0,5)[q::4];o=[0];return q//2*[o*9]+[o*a+[3]*4+o*(5-a)]*4+[o*b+[3]*4+o*(5-b)]*4+[o*9]*(q<2)", children:[], terminal:true},
+
+  // ── Seed 5 (template + flip) ──
+  "s5-chain": {id:"s5-chain", label:"s5: 模板+翻转 🏆", sub:"216→126B\n固定模板,q控制行列翻转", branch:true, cls:"branch-new", children:["s5r1"]},
+  s5r1:  {id:"s5r1", seed:"5", round:1,  byte:216, code:"d=(((0,0),(4,4)),((0,5),(4,1)),((1,4),(5,0)),((1,1),(5,5)))\ndef p(g):\n q=0if g[0][0]else 1if g[0][2]else 2if g[2][0]else 3\n o=[[0]*9for _ in[0]*9]\n for r,c in d[q]:\n  for i in range(r,r+4):o[i][c:c+4]=[3]*4\n return o", children:["s5r4"]},
+  s5r4:  {id:"s5r4", seed:"5", round:4,  byte:156, code:"def p(g):\n q=3-g[0][0]//3*3-g[0][2]//3*2-g[2][0]//3\n o=[[3]*4+[0]*5]*4+[[0]*4+[3]*4+[0]]*4+[[0]*9]\n if q&1:o=[r[::-1]for r in o]\n if q&2:o=o[::-1]\n return o", children:["s5r11"]},
+  s5r11: {id:"s5r11",seed:"5", round:11, byte:147, code:"def p(g):q=3-g[0][0]-g[0][2]//3*2-g[2][0]//3;o=[[3]*4+[0]*5]*4+[[0]*4+[3]*4+[0]]*4+[[0]*9];o=([r[::-1]for r in o]if q&1 else o)[::1-(q&2)];return o", children:["s5r15"]},
+  s5r15: {id:"s5r15",seed:"5", round:15, byte:130, code:"def p(g):q=3-g[0][0]-(g[0][2]*2+g[2][0])//3;return[r[::1-2*(q&1)]for r in([[3]*4+[0]*5]*4+[[0]*4+[3]*4+[0]]*4+[[0]*9])[::1-(q&2)]]", children:["s5r18"]},
+  s5r18: {id:"s5r18",seed:"5", round:18, byte:126, code:"def p(g):q=3-g[0][0]-(g[0][2]*2+g[2][0])//3;return[r[::1-q%2*2]for r in[[3]*4+[0]*5]*4+[[0]*4+[3]*4+[0]]*4+[[0]*9]][::1-(q&2)]", children:[], terminal:true},
+};
+
+// ── build seed→node index ─────────────────────
+
+const seedNodes = {1:[],2:[],3:[],4:[],5:[]};
+function indexNodes(n){
+  if (n.seed) seedNodes[n.seed].push(n.id);
+  for (const cid of (n.children||[])) indexNodes(DATA[cid]);
+}
+indexNodes(DATA.root);
+
+// Find path from root to a node
+function pathTo(id){
+  const p = [];
+  function find(n, target, trail){
+    const t = [...trail, n.id];
+    if (n.id === target) return t;
+    for (const cid of (n.children||[])){
+      const r = find(DATA[cid], target, t);
+      if (r) return r;
+    }
+    return null;
+  }
+  return find(DATA.root, id, []);
+}
+
+// ── layout ──────────────────────────────────
+
+const NODE_W = 140, NODE_H = 42;
+const BRANCH_W = 168, BRANCH_H = 50;
+const ROOT_W = 200, ROOT_H = 54;
+const DX = 30, DY = 26;
+
+const pos = {
+  root: [750, 20],
+
+  "branch-lambda": [1100, 140],
+  "branch-def":    [400, 140],
+
+  "s1-chain":      [960, 260],
+  "branch-lookup": [1240, 260],
+
+  "branch-fill":   [150, 260],
+  "branch-concat": [650, 260],
+
+  // Fill sub-chains
+  "s2-chain":  [20, 380],  s2r1:[20,500], s2r4:[20,570], s2r16:[20,640], s2r17:[20,710], s2r18:[20,780], s2r19:[20,850], s2r20:[20,920], s2r23:[20,990],
+  "s3-chain":  [210, 380], s3r8:[210,500], s3r11:[210,570], s3r12:[210,640], s3r14:[210,710],
+  "s1e-chain": [170, 810], s1r2e:[170,930], s1r3e:[170,1000],
+
+  // Concat sub-chains
+  "s2-concat":  [470, 380], s2r28:[470,500], s2r29:[470,570],
+  "s2e-concat": [660, 380], s2r1e:[660,500], s2r9e:[660,570], s2r10e:[660,640],
+  "s3e-concat": [850, 380], s3r3e:[850,500], s3r10e:[850,570], s3r13e:[850,640], s3r26e:[850,710],
+  "s5-chain":   [1050,380], s5r1:[1050,500], s5r4:[1050,570], s5r11:[1050,640], s5r15:[1050,710], s5r18:[1050,780],
+
+  // Lambda chains
+  s1r4:[960,380], s1r7:[960,450], s1r8:[960,520], s1r11:[960,590], s1r14:[960,660], s1r17:[960,730],
+  s4r1:[1240,380], s4r4:[1240,450], s4r7:[1240,520],
+};
+
+const nodeLabels = {
+  s2r17:"3 not in g[0]", s2r19:"3 in g[2]", s2r20:"0** trick", s2r28:"→ concat", s2r29:"→ 148B",
+  s3r14:"→ bitwise 173B",
+  s1r7:".index() 查表", s1r14:"加权编码", s1r17:"→ 198B",
+  s4r1:"def→lambda", s4r4:"36-char 查表", s4r7:"→ 164B",
+  s1r2e:"index(3)", s1r3e:"→ 162B",
+  s2r1e:"==3 检测", s2r9e:"q+2&3", s2r10e:"q^2 →139B",
+  s3r3e:"if/else", s3r10e:"map(int,'0541')", s3r13e:"→ concat", s3r26e:"→ 150B",
+  s5r1:"4模板", s5r4:"template+flip!", s5r11:"r[::-1] inline", s5r15:"r[::1-2*q]", s5r18:"→ 126B 🏆",
+};
+
+function getW(n){ return n.branch ? BRANCH_W : (n.id==='root' ? ROOT_W : NODE_W); }
+function getH(n){ return n.branch ? BRANCH_H : (n.id==='root' ? ROOT_H : NODE_H); }
+
+let activeSeed = 'all';
+
+// ── render ───────────────────────────────────
+
+function render(){
+  const highlightSet = new Set();
+  if (activeSeed !== 'all'){
+    for (const nid of seedNodes[activeSeed]){
+      const path = pathTo(nid);
+      if (path) for (const p of path) highlightSet.add(p);
+    }
+  }
+
+  let svg = '<svg width="1550" height="1100" viewBox="0 0 1550 1100">';
+  svg += `<defs><marker id="arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#bbb"/></marker></defs>`;
+
+  // Edges
+  for (const [id, n] of Object.entries(DATA)){
+    if (!n.children) continue;
+    const [px, py] = pos[id];
+    const pw = getW(n), ph = getH(n);
+    for (const cid of n.children){
+      const [cx, cy] = pos[cid];
+      const cw = getW(DATA[cid]);
+      const sx = px + pw/2, sy = py + ph;
+      const ex = cx + cw/2, ey = cy;
+      const highlight = highlightSet.has(id) && highlightSet.has(cid);
+      const dim = activeSeed !== 'all' && !highlight;
+      svg += `<path class="edge${dim?' dimmed':''}${highlight?' highlight-path':''}" d="M${sx},${sy} C${sx},${(sy+ey)/2} ${ex},${(sy+ey)/2} ${ex},${ey}" marker-end="url(#arrow)"/>`;
+    }
+  }
+
+  // Nodes
+  for (const [id, n] of Object.entries(DATA)){
+    const [x, y] = pos[id];
+    const w = getW(n), h = getH(n);
+    let cls = 'node-rect';
+    if (n.seed === '1') cls += ' s1';
+    else if (n.seed === '2') cls += ' s2';
+    else if (n.seed === '3') cls += ' s3';
+    else if (n.seed === '4') cls += ' s4';
+    else if (n.seed === '5') cls += ' s5';
+    else if (n.cls === 'branch-new') cls += ' branch-new';
+    else if (n.branch) cls += ' branch';
+    else cls += ' root';
+    if (n.terminal) cls += ' terminal';
+
+    const highlight = highlightSet.has(id);
+    const dim = activeSeed !== 'all' && !highlight;
+
+    svg += `<g class="node-group${dim?' dimmed':''}${highlight?' highlight-path':''}" onclick="showDetail('${id}')" transform="translate(${x},${y})">`;
+    svg += `<rect class="${cls}" width="${w}" height="${h}"/>`;
+
+    if (n.branch) {
+      svg += `<text class="node-text" x="${w/2}" y="${h/2 - 3}">${n.label}</text>`;
+      if (n.sub){
+        for (const [si, subline] of n.sub.split('\n').entries())
+          svg += `<text class="node-round" x="${w/2}" y="${h/2 + 13 + si*12}">${subline}</text>`;
+      }
+    } else if (n.id === 'root'){
+      svg += `<text class="node-text" x="${w/2}" y="${h/2 - 6}">${n.label}</text>`;
+      for (const [si, subline] of n.sub.split('\n').entries())
+        svg += `<text class="node-round" x="${w/2}" y="${h/2 + 11 + si*12}">${subline}</text>`;
+    } else {
+      const label = nodeLabels[id] || `R${n.round}`;
+      svg += `<text class="node-round" x="${w/2}" y="13">s${n.seed} · ${label}</text>`;
+      svg += `<text class="node-bytes" x="${w/2}" y="31">${n.byte}B</text>`;
+    }
+    svg += `</g>`;
+  }
+
+  svg += '</svg>';
+  document.getElementById('tree').innerHTML = svg;
+}
+
+// ── seed toggle ──────────────────────────────
+
+document.getElementById('seedBar').addEventListener('click', function(e){
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const seed = btn.dataset.seed;
+  activeSeed = seed;
+  this.querySelectorAll('button').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  render();
+});
+
+// ── detail panel ────────────────────────────
+
+function showDetail(id){
+  const n = DATA[id];
+  if (!n || !n.code) return;
+  const panel = document.getElementById('detail');
+  document.getElementById('detailTitle').textContent =
+    `Seed ${n.seed} · Round ${n.round} · ${n.byte}B`;
+  document.getElementById('detailInfo').innerHTML =
+    `<span>Seed <b>${n.seed}</b></span><span>Round <b>${n.round}</b></span><span>Bytes <b>${n.byte}</b></span>`;
+  document.getElementById('detailCode').textContent = n.code;
+  panel.classList.add('open');
+}
+
+function closeDetail(){
+  document.getElementById('detail').classList.remove('open');
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeDetail();
+});
+
+render();
+</script>
+</body>
+</html>

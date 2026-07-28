@@ -1,0 +1,1 @@
+p=lambda g:(D:=[(-1,0),(1,0),(0,-1),(0,1)])and(N:=lambda i,j:sum((g[i+x][j+y]<1 for x,y in D if-1<i+x<10 and-1<j+y<10)))and[[g[i][j]or 3-max([N(i,j)]+[N(i+x,j+y)for x,y in D if-1<i+x<10 and-1<j+y<10 and g[i+x][j+y]<1])for j in range(10)]for i in range(10)]

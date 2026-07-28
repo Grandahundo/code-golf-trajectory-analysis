@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task 104 — 8-Seed AST Solution Tree</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:#f8f8f8;color:#1a1a1a}
+  header{background:#fff;border-bottom:1px solid #e0e0e0;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  header h1{font-size:15px;font-weight:600}
+  header .sub{font-size:11px;color:#888}
+  .legend{display:flex;justify-content:center;gap:20px;padding:10px;font-size:10px;color:#888;flex-wrap:wrap}
+  .legend span{display:flex;align-items:center;gap:4px}
+  .legend .dot{width:10px;height:10px;border-radius:2px;border:1px solid rgba(0,0,0,.15)}
+  #tree{padding:20px 0 60px;overflow-x:auto}
+  svg text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}
+  #detail{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:2px solid #ddd;max-height:45vh;overflow-y:auto;display:none;z-index:20;box-shadow:0 -4px 12px rgba(0,0,0,.08)}
+  #detail.open{display:block}
+  #detail .close{position:sticky;top:0;float:right;background:none;border:none;font-size:18px;cursor:pointer;padding:6px 12px}
+  #detail .code{font-family:'SF Mono','Fira Code',monospace;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-word;padding:12px 24px 24px;background:#fafafa;border:1px solid #eee;margin:8px 16px 16px;border-radius:4px;max-height:300px;overflow:auto}
+  #detail .bar{display:flex;gap:20px;padding:10px 24px 0;font-size:11px;color:#888}
+  #detail .bar b{color:#333}
+  #detail .title{padding:10px 24px 0;font-size:13px;font-weight:600}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Task 104 — 8-Seed AST Solution Tree</h1>
+  <span class="sub">Auto-classified by Python AST · 54 improvements across 8 seeds · Best: 126B (s5)</span>
+</header>
+
+<div class="legend">
+  <span><span class="dot" style="background:#e3f2fd"></span> s1</span><span><span class="dot" style="background:#e8f5e9"></span> s2</span>
+  <span><span class="dot" style="background:#fff3e0"></span> s3</span><span><span class="dot" style="background:#f3e5f5"></span> s4</span>
+  <span><span class="dot" style="background:#e0f7fa"></span> s5 (126B🏆)</span>
+  <span><span class="dot" style="background:#fce4ec"></span> Branch (AST split)</span>
+  <span><span class="dot" style="background:#f5f5f5;border-color:#ccc"></span> Root</span>
+</div>
+
+<div id="tree"></div>
+<div id="detail">
+  <button class="close" onclick="document.getElementById('detail').classList.remove('open')">✕</button>
+  <div class="title" id="dt"></div>
+  <div class="bar" id="db"></div>
+  <div class="code" id="dc"></div>
+</div>
+
+<script>
+// 54 improvement nodes, AST-classified
+const NODES = [
+  // ── seed1 (original: lambda, extra: def) ──
+  {id:"s1r2", seed:"1",r:2,B:165,type:"def",out:"matrix_fill",quad:"index(3)",tricks:[],code:"def p(g):\n q=[*g[0][::2],*g[2][::2]].index(3)\n o=[[0]*9for _ in[0]*9]\n for k in 0,1:\n  r=c=(q>1)+4*k\n  if q%3:c=5-c\n  for R in range(4):o[r+R][c:c+4]=[3]*4\n return o",src:"extra"},
+  {id:"s1r3", seed:"1",r:3,B:162,type:"def",out:"matrix_fill",quad:"index(3)",tricks:[],code:"def p(g):\n q=(g[0][::2]+g[2][::2]).index(3)\n o=[[0]*9for _ in[0]*9]\n for k in 0,1:\n  r=c=(q>1)+4*k\n  if q%3:c=5-c\n  for row in o[r:r+4]:row[c:c+4]=[3]*4\n return o",src:"extra"},
+  {id:"s1r4", seed:"1",r:4,B:235,type:"lambda",out:"nested_listcomp",quad:"conditional",tricks:[],code:"p=lambda g:[[3 if(r1<=r<r1+4)&(c1<=c<c1+4)|(r2<=r<r2+4)&(c2<=c<c2+4)else 0 for c in range(9)]for(r1,c1,r2,c2)in[[(0,0,4,4),(0,5,4,1),(1,4,5,0),(1,1,5,5)][0 if g[0][0]>2 else 1 if g[0][2]>2 else 2 if g[2][0]>2 else 3]]for r in range(9)]",src:"original"},
+  {id:"s1r7", seed:"1",r:7,B:218,type:"lambda",out:"nested_listcomp",quad:"index(3)",tricks:[],code:"p=lambda g:[[((r1<=r<r1+4)&(c1<=c<c1+4)|(r2<=r<r2+4)&(c2<=c<c2+4))*3 for c in range(9)]for(r1,c1,r2,c2)in[((0,0,4,4),(0,5,4,1),(1,4,5,0),(1,1,5,5))[(300,30,3,0).index(g[0][0]*100+g[0][2]*10+g[2][0])]]for r in range(9)]",src:"original"},
+  {id:"s1r8", seed:"1",r:8,B:217,type:"lambda",out:"nested_listcomp",quad:"index(3)",tricks:[],code:"p=lambda g:[[((r1<=r<r1+4)&(c1<=c<c1+4)|(r2<=r<r2+4)&(c2<=c<c2+4))*3 for c in range(9)]for(r1,c1,r2,c2)in[(0,0,4,4,0,5,4,1,1,4,5,0,1,1,5,5)[(300,30,3,0).index(g[0][0]*100+g[0][2]*10+g[2][0])*4:][:4]]for r in range(9)]",src:"original"},
+  {id:"s1r11",seed:"1",r:11,B:212,type:"lambda",out:"nested_listcomp",quad:"index(3)",tricks:[],code:"p=lambda g:[[((0<=r-r1<4)&(0<=c-c1<4)|(0<=r-r2<4)&(0<=c-c2<4))*3for c in range(9)]for(r1,c1,r2,c2)in[(0,0,4,4,0,5,4,1,1,4,5,0,1,1,5,5)[[300,30,3,0].index(g[0][0]*100+g[0][2]*10+g[2][0])*4:][:4]]for r in range(9)]",src:"original"},
+  {id:"s1r14",seed:"1",r:14,B:206,type:"lambda",out:"nested_listcomp",quad:"weighted//3",tricks:[],code:"p=lambda g:[[((0<=r-r1<4)&(0<=c-c1<4)|(0<=r-r2<4)&(0<=c-c2<4))*3for c in range(9)]for(r1,c1,r2,c2)in[(0,0,4,4,0,5,4,1,1,4,5,0,1,1,5,5)[(12,8,4,0,0)[(g[0][0]*4+g[0][2]*2+g[2][0])//3]:][:4]]for r in range(9)]",src:"original"},
+  {id:"s1r17",seed:"1",r:17,B:198,type:"lambda",out:"nested_listcomp",quad:"weighted//3",tricks:[],code:"p=lambda g:[[((0<=r-a<4)&(0<=c-b<4)|(0<=r-d<4)&(0<=c-e<4))*3for c in range(9)]for(a,b,d,e)in[(0,0,4,4,0,5,4,1,1,4,5,0,1,1,5,5)[(12,8,4,0,0)[(g[0][0]*4+g[0][2]*2+g[2][0])//3]:][:4]]for r in range(9)]",src:"original"},
+
+  // ── seed2 (original: matrix_fill → row_concat, extra: weighted + XOR) ──
+  {id:"s2r1", seed:"2",r:1,B:201,type:"def",out:"matrix_fill",quad:"index(3)",tricks:[],code:"def p(g):\n o=[[0]*9for _ in range(9)]\n for r,c in[[[0,0],[4,4]],[[0,5],[4,1]],[[1,4],[5,0]],[[1,1],[5,5]]][(g[0][0],g[0][2],g[2][0],g[2][2]).index(3)]:\n  for i in range(4):o[r+i][c:c+4]=[3]*4\n return o",src:"original"},
+  {id:"s2r4o",seed:"2",r:4,B:190,type:"def",out:"matrix_fill",quad:"index(3)",tricks:[],code:"def p(g):\n o=[[0]*9for _ in[0]*9]\n q=(g[0][0],g[0][2],g[2][0],g[2][2]).index(3)\n c1,c2=((0,4),(5,1),(4,0),(1,5))[q]\n for i in range(4):o[q//2+i][c1:c1+4]=o[q//2+4+i][c2:c2+4]=[3]*4\n return o",src:"original",tag:""},
+  {id:"s2r16",seed:"2",r:16,B:189,type:"def",out:"matrix_fill",quad:"index(3)",tricks:[],code:"def p(g):\n o=[[0]*9for _ in[0]*9];q=(g[0][0],g[0][2],g[2][0],g[2][2]).index(3)\n c1,c2=((0,4),(5,1),(4,0),(1,5))[q]\n for i in range(4):o[q//2+i][c1:c1+4]=o[q//2+4+i][c2:c2+4]=[3]*4\n return o",src:"original"},
+  {id:"s2r17",seed:"2",r:17,B:176,type:"def",out:"matrix_fill",quad:"membership",tricks:[],code:"def p(g):\n o=[[0]*9for _ in[0]*9];r1=3 not in g[0]\n c1,c2=[[(0,4),(5,1)],[(4,0),(1,5)]][r1][g[r1*2][0]<3]\n for i in range(4):o[r1+i][c1:c1+4]=o[r1+4+i][c2:c2+4]=[3]*4\n return o",src:"original",tag:"★ algo shift"},
+  {id:"s2r18",seed:"2",r:18,B:165,type:"def",out:"matrix_fill",quad:"membership",tricks:[],code:"def p(g):\n o=[[0]*9for _ in[0]*9];r=3 not in g[0]\n a,b=[[(0,4),(5,1)],[(4,0),(1,5)]][r][g[r*2][0]<3]\n for i in range(4):o[r+i][a:a+4]=o[r+4+i][b:b+4]=[3]*4\n return o",src:"original"},
+  {id:"s2r19",seed:"2",r:19,B:159,type:"def",out:"matrix_fill",quad:"membership",tricks:[],code:"def p(g):\n o=[[0]*9for _ in[0]*9];r=3 in g[2];a,b=((0,4),(5,1),(4,0),(1,5))[r*2+(g[r*2][0]<3)]\n for i in range(4):o[r+i][a:a+4]=o[r+4+i][b:b+4]=[3]*4\n return o",src:"original"},
+  {id:"s2r20",seed:"2",r:20,B:157,type:"def",out:"matrix_fill",quad:"membership",tricks:["0**"],code:"def p(g):\n o=[[0]*9for _ in[0]*9];r=3 in g[2];a,b=((0,4),(5,1),(4,0),(1,5))[r*2+0**g[r*2][0]]\n for i in 0,1,2,3:o[r+i][a:a+4]=o[r+4+i][b:b+4]=[3]*4\n return o",src:"original",tag:"0** trick"},
+  {id:"s2r23",seed:"2",r:23,B:156,type:"def",out:"matrix_fill",quad:"membership",tricks:["0**"],code:"def p(g):\n o=[[0]*9for _ in[0]*9];r=3in g[2];a,b=((0,4),(5,1),(4,0),(1,5))[r*2+0**g[r*2][0]]\n for i in 0,1,2,3:o[r+i][a:a+4]=o[r+4+i][b:b+4]=[3]*4\n return o",src:"original"},
+  {id:"s2r28",seed:"2",r:28,B:152,type:"def",out:"row_concat",quad:"membership",tricks:["0**"],code:"def p(g):\n r=3in g[2];a,b=((0,4),(5,1),(4,0),(1,5))[r*2+0**g[r*2][0]]\n return[[0]*9]*r+[[0]*a+[3]*4+[0]*(5-a)]*4+[[0]*b+[3]*4+[0]*(5-b)]*4+[[0]*9]*(1-r)",src:"original",tag:"★ restructure"},
+  {id:"s2r29",seed:"2",r:29,B:148,type:"def",out:"row_concat",quad:"membership",tricks:["0**"],code:"def p(g):r=3in g[2];a,b=((0,4),(5,1),(4,0),(1,5))[r*2+0**g[r*2][0]];z=[[0]*9];return z*r+[[0]*a+[3]*4+[0]*(5-a)]*4+[[0]*b+[3]*4+[0]*(5-b)]*4+z*(1-r)",src:"original"},
+  // seed2 extra: weighted → XOR
+  {id:"s2r1e",seed:"2",r:1,B:200,type:"def",out:"row_concat",quad:"conditional",tricks:[],code:"def p(g):\n q=(g[0][2]==3)+2*(g[2][0]==3)+3*(g[2][2]==3)\n c1=(0,5,4,1)[q]\n c2=(c1+4)%8\n R=[0]*c1+[3]*4+[0]*(5-c1)\n S=[0]*c2+[3]*4+[0]*(5-c2)\n Z=[0]*9\n return [R]*4+[S]*4+[Z] if q<2 else [Z]+[R]*4+[S]*4",src:"extra"},
+  {id:"s2r4e",seed:"2",r:4,B:158,type:"lambda",out:"nested_listcomp",quad:"weighted//3",tricks:[],code:"p=lambda g:(q:=(g[0][2]+2*g[2][0]+3*g[2][2])//3,L:=[[0]*c+[3]*4+[0]*(5-c)for c in(0,5,4,1)],R:=L[q],S:=L[(q+2)%4])and([[0]*9]*(q>1)+[R]*4+[S]*4+[[0]*9]*(q<2))",src:"extra"},
+  {id:"s2r5e",seed:"2",r:5,B:144,type:"lambda",out:"nested_listcomp",quad:"bitwise &1",tricks:[],code:"p=lambda g:(q:=(g[0][2]+2*g[2][0]+3*g[2][2])//3,L:=[[0]*c+[3]*4+[0]*(5-c)for c in(0,5,4,1)])and[[0]*9]*(q>1)+[L[q]]*4+[L[q+2&3]]*4+[[0]*9]*(q<2)",src:"extra"},
+  {id:"s2r9e",seed:"2",r:9,B:141,type:"def",out:"row_concat",quad:"bitwise &1",tricks:[],code:"def p(g):q=(g[0][2]+2*g[2][0]+3*g[2][2])//3;L=[[0]*c+[3]*4+[0]*(5-c)for c in(0,5,4,1)];Z=[[0]*9];return Z*(q>1)+[L[q]]*4+[L[q+2&3]]*4+Z*(q<2)",src:"extra"},
+  {id:"s2r10e",seed:"2",r:10,B:139,type:"def",out:"row_concat",quad:"weighted//3",tricks:["XOR"],code:"def p(g):q=(g[0][2]+2*g[2][0]+3*g[2][2])//3;L=[[0]*c+[3]*4+[0]*(5-c)for c in(0,5,4,1)];Z=[[0]*9];return Z*(q>1)+[L[q]]*4+[L[q^2]]*4+Z*(q<2)",src:"extra",tag:"★ XOR toggle"},
+
+  // ── seed3 (original: matrix_fill, extra: row_concat marathon) ──
+  {id:"s3r3", seed:"3",r:3,B:237,type:"def",out:"matrix_fill",quad:"conditional",tricks:[],code:"def p(g):\n q=0 if g[0][0]==3 else 1 if g[0][2]==3 else 2 if g[2][0]==3 else 3\n r1,c1,r2,c2=((0,0,4,4),(0,5,4,1),(1,4,5,0),(1,1,5,5))[q]\n o=[[0]*9 for _ in[0]*9]\n for i in 0,1,2,3:\n  o[r1+i][c1:c1+4]=[3]*4;o[r2+i][c2:c2+4]=[3]*4\n return o",src:"extra"},
+  {id:"s3r6", seed:"3",r:6,B:191,type:"def",out:"matrix_fill",quad:"weighted//3",tricks:[],code:"def p(g):\n q=(g[0][2]>2)+2*(g[2][0]>2)+3*(g[2][2]>2);r=q//2;c1=int('0541'[q]);c2=int('4105'[q])\n o=[[0]*9 for _ in[0]*9]\n for i in 0,1,2,3:\n  o[r+i][c1:c1+4]=o[r+4+i][c2:c2+4]=[3]*4\n return o",src:"extra"},
+  {id:"s3r7", seed:"3",r:7,B:174,type:"def",out:"matrix_fill",quad:"weighted//3",tricks:[],code:"def p(g):\n q=g[0][2]//3+g[2][0]//3*2+g[2][2]//3*3;a=[0,5,4,1][q];b=[4,1,0,5][q]\n o=[[0]*9 for _ in[0]*9]\n for i in 0,1,2,3:o[q//2+i][a:a+4]=o[q//2+4+i][b:b+4]=[3]*4\n return o",src:"extra"},
+  {id:"s3r8", seed:"3",r:8,B:186,type:"def",out:"matrix_fill",quad:"index(3)",tricks:[],code:"def p(g):\n q=(g[0][0],g[0][2],g[2][0],g[2][2]).index(3)\n o=[[0]*9 for _ in range(9)]\n for r,c in((q//2*5,q%2*5),(4-3*(q//2),4-3*(q%2))):\n  for i in range(4):o[r+i][c:c+4]=[3]*4\n return o",src:"original"},
+  {id:"s3r10",seed:"3",r:10,B:170,type:"def",out:"matrix_fill",quad:"weighted//3",tricks:[],code:"def p(g):\n q=(g[0][2]+2*g[2][0]+3*g[2][2])//3;a,b=map(int,'05414105'[q::4])\n o=[[0]*9 for _ in[0]*9]\n for i in 0,1,2,3:o[q//2+i][a:a+4]=o[q//2+4+i][b:b+4]=[3]*4\n return o",src:"extra"},
+  {id:"s3r11",seed:"3",r:11,B:180,type:"def",out:"matrix_fill",quad:"index(3)",tricks:[],code:"def p(g):\n q=(g[0][0],g[0][2],g[2][0],g[2][2]).index(3)\n o=[9*[0]for _ in[0]*9]\n for r,c in((q//2*5,q%2*5),(4-3*(q//2),4-3*(q%2))):\n  for i in 0,1,2,3:o[r+i][c:c+4]=[3]*4\n return o",src:"original"},
+  {id:"s3r12",seed:"3",r:12,B:177,type:"def",out:"matrix_fill",quad:"index(3)",tricks:[],code:"def p(g):\n q=(g[0][0],g[0][2],g[2][0],g[2][2]).index(3);a=q//2;b=q%2\n o=[9*[0]for _ in[0]*9]\n for r,c in(a*5,b*5),(4-3*a,4-3*b):\n  for i in 0,1,2,3:o[r+i][c:c+4]=[3]*4\n return o",src:"original"},
+  {id:"s3r13",seed:"3",r:13,B:166,type:"def",out:"row_concat",quad:"weighted//3",tricks:[],code:"def p(g):\n q=(g[0][2]+2*g[2][0]+3*g[2][2])//3;a,b=map(int,'05414105'[q::4])\n z=[[0]*9]\n return z*(q//2)+[[0]*a+[3]*4+[0]*(5-a)]*4+[[0]*b+[3]*4+[0]*(5-b)]*4+z*(1-q//2)",src:"extra",tag:"★ matrix→concat"},
+  {id:"s3r14",seed:"3",r:14,B:173,type:"def",out:"matrix_fill",quad:"bitwise &1",tricks:[],code:"def p(g):\n q=(g[0][2]&1)+2*(g[2][0]&1)+3*(g[2][2]&1);a=q//2;b=q%2;o=[9*[0]for _ in[0]*9]\n for r,c in(a*5,b*5),(4-3*a,4-3*b):\n  for i in 0,1,2,3:o[r+i][c:c+4]=[3]*4\n return o",src:"original",tag:"★ bitwise encode"},
+  {id:"s3r16",seed:"3",r:16,B:160,type:"def",out:"row_concat",quad:"weighted//3",tricks:[],code:"def p(g):\n q=(g[0][2]+2*g[2][0]+3*g[2][2])//3;a,b=map(int,'05414105'[q::4]);o=[0]\n return[o*9]*(q>>1)+[o*a+[3]*4+o*(5-a)]*4+[o*b+[3]*4+o*(5-b)]*4+[o*9]*(1-q//2)",src:"extra"},
+  {id:"s3r17",seed:"3",r:17,B:159,type:"def",out:"row_concat",quad:"weighted//3",tricks:[],code:"def p(g):\n q=(g[0][2]+2*g[2][0]+3*g[2][2])//3;a,b=map(int,'05414105'[q::4]);o=[0];r=q//2\n return[o*9]*r+[o*a+[3]*4+o*(5-a)]*4+[o*b+[3]*4+o*(5-b)]*4+[o*9]*(1-r)",src:"extra"},
+  {id:"s3r19",seed:"3",r:19,B:158,type:"def",out:"row_concat",quad:"weighted//3",tricks:[],code:"def p(g):\n x,y,z=g;q=(x[2]+2*z[0]+3*z[2])//3;a,b=map(int,'05414105'[q::4]);o=[0];r=q//2\n return[o*9]*r+[o*a+[3]*4+o*(5-a)]*4+[o*b+[3]*4+o*(5-b)]*4+[o*9]*(1-r)",src:"extra"},
+  {id:"s3r20",seed:"3",r:20,B:155,type:"def",out:"row_concat",quad:"weighted//3",tricks:[],code:"def p(g):x,y,z=g;q=(x[2]+2*z[0]+3*z[2])//3;a,b=map(int,'05414105'[q::4]);o=[0];r=q//2;return[o*9]*r+[o*a+[3]*4+o*(5-a)]*4+[o*b+[3]*4+o*(5-b)]*4+[o*9]*(1-r)",src:"extra"},
+  {id:"s3r23",seed:"3",r:23,B:154,type:"def",out:"row_concat",quad:"weighted//3",tricks:[],code:"def p(g):q=(g[0][2]+2*g[2][0]+3*g[2][2])//3;a,b=(0,5,4,1,4,1,0,5)[q::4];o=[0];r=q//2;return[o*9]*r+[o*a+[3]*4+o*(5-a)]*4+[o*b+[3]*4+o*(5-b)]*4+[o*9]*(1-r)",src:"extra"},
+  {id:"s3r24",seed:"3",r:24,B:152,type:"def",out:"row_concat",quad:"weighted//3",tricks:[],code:"def p(g):q=(g[0][2]+2*g[2][0]+3*g[2][2])//3;a,b=(0,5,4,1,4,1,0,5)[q::4];o=[0];return[o*9]*(q//2)+[o*a+[3]*4+o*(5-a)]*4+[o*b+[3]*4+o*(5-b)]*4+[o*9]*(q<2)",src:"extra"},
+  {id:"s3r25",seed:"3",r:25,B:151,type:"def",out:"row_concat",quad:"weighted//3",tricks:[],code:"def p(g):q=(g[0][2]+2*g[2][0]+3*g[2][2])//3;a,b=(0,5,4,1,4,1,0,5)[q::4];o=[0];return q//2*[o*9]+[o*a+[3]*4+o*(5-a)]*4+[o*b+[3]*4+o*(5-b)]*4+[o*9]*(q<2)",src:"extra"},
+  {id:"s3r26",seed:"3",r:26,B:150,type:"def",out:"row_concat",quad:"weighted//3",tricks:[],code:"def p(g):x,y,z=g;q=(x[2]+2*z[0]+3*z[2])//3;a,b=(0,5,4,1,4,1,0,5)[q::4];o=[0];return q//2*[o*9]+[o*a+[3]*4+o*(5-a)]*4+[o*b+[3]*4+o*(5-b)]*4+[o*9]*(q<2)",src:"extra"},
+
+  // ── seed4 (lambda + lookup string) ──
+  {id:"s4r1", seed:"4",r:1,B:213,type:"def",out:"row_concat",quad:"conditional",tricks:[],code:"def p(g):q=(g[0][2]==3)+2*(g[2][0]==3)+3*(g[2][2]==3);o=[[0]*9 for _ in range(9)];exec('for r0,c0 in[(q//2,[0,5,4,1][q]),(q//2+4,[4,1,0,5][q])]:\\n for i in range(4):\\n  for j in range(4):o[r0+i][c0+j]=3');return o",src:"extra"},
+  {id:"s4r4", seed:"4",r:4,B:178,type:"lambda",out:"nested_listcomp",quad:"conditional",tricks:["lookup_str"],code:"p=lambda g:(lambda q:[[0]*9 if (c:=int('111155550666622220055551111022226666'[q*9+r])-1)<0 else [0]*c+[3]*4+[0]*(5-c) for r in range(9)])((g[0][2]>2)+2*(g[2][0]>2)+3*(g[2][2]>2))",src:"extra",tag:"★ lookup string"},
+  {id:"s4r5", seed:"4",r:5,B:169,type:"lambda",out:"nested_listcomp",quad:"conditional",tricks:["lookup_str"],code:"p=lambda g:[[0]*9 if(c:=int('111155550666622220055551111022226666'[((q:=(g[0][2]>2)+2*(g[2][0]>2)+3*(g[2][2]>2))*9+r)])-1)<0 else c*[0]+[3]*4+(5-c)*[0]for r in range(9)]",src:"extra"},
+  {id:"s4r7", seed:"4",r:7,B:164,type:"lambda",out:"nested_listcomp",quad:"conditional",tricks:["lookup_str"],code:"p=lambda g:[[0]*9 if(c:=int('111155550666622220055551111022226666'[((g[0][2]>2)+2*(g[2][0]>2)+3*(g[2][2]>2))*9+r])-1)<0 else c*[0]+[3]*4+(5-c)*[0]for r in range(9)]",src:"extra"},
+
+  // ── seed5 (template + flip — revolutionary) ──
+  {id:"s5r1", seed:"5",r:1,B:216,type:"def",out:"matrix_fill",quad:"conditional",tricks:[],code:"d=(((0,0),(4,4)),((0,5),(4,1)),((1,4),(5,0)),((1,1),(5,5)))\ndef p(g):\n q=0if g[0][0]else 1if g[0][2]else 2if g[2][0]else 3\n o=[[0]*9for _ in[0]*9]\n for r,c in d[q]:\n  for i in range(r,r+4):o[i][c:c+4]=[3]*4\n return o",src:"extra"},
+  {id:"s5r2", seed:"5",r:2,B:215,type:"def",out:"row_concat",quad:"conditional",tricks:[],code:"a=[3]*4+[0]*5\nb=[0]*4+[3]*4+[0]\nc=[0]+[3]*4+[0]*4\nd=[0]*5+[3]*4\nz=[0]*9\no=([a]*4+[b]*4+[z],[d]*4+[c]*4+[z],[z]+[b]*4+[a]*4,[z]+[c]*4+[d]*4)\ndef p(g):\n q=0if g[0][0]else 1if g[0][2]else 2if g[2][0]else 3\n return o[q]",src:"extra",tag:"★ 4 templates"},
+  {id:"s5r4", seed:"5",r:4,B:156,type:"def",out:"row_concat",quad:"bitwise &1",tricks:["flip"],code:"def p(g):\n q=3-g[0][0]//3*3-g[0][2]//3*2-g[2][0]//3\n o=[[3]*4+[0]*5]*4+[[0]*4+[3]*4+[0]]*4+[[0]*9]\n if q&1:o=[r[::-1]for r in o]\n if q&2:o=o[::-1]\n return o",src:"extra",tag:"★ template+flip"},
+  {id:"s5r6", seed:"5",r:6,B:151,type:"def",out:"row_concat",quad:"bitwise &1",tricks:["flip"],code:"def p(g):\n q=3-g[0][0]-g[0][2]//3*2-g[2][0]//3\n o=[[3]*4+[0]*5]*4+[[0]*4+[3]*4+[0]]*4+[[0]*9]\n if q&1:o=[r[::-1]for r in o]\n if q&2:o=o[::-1]\n return o",src:"extra"},
+  {id:"s5r11",seed:"5",r:11,B:147,type:"def",out:"row_concat",quad:"bitwise &1",tricks:["flip"],code:"def p(g):q=3-g[0][0]-g[0][2]//3*2-g[2][0]//3;o=[[3]*4+[0]*5]*4+[[0]*4+[3]*4+[0]]*4+[[0]*9];o=([r[::-1]for r in o]if q&1 else o)[::1-(q&2)];return o",src:"extra"},
+  {id:"s5r12",seed:"5",r:12,B:131,type:"def",out:"row_concat",quad:"bitwise &1",tricks:[],code:"def p(g):q=3-g[0][0]-g[0][2]//3*2-g[2][0]//3;return[r[::1-2*(q&1)]for r in([[3]*4+[0]*5]*4+[[0]*4+[3]*4+[0]]*4+[[0]*9])[::1-(q&2)]]",src:"extra"},
+  {id:"s5r15",seed:"5",r:15,B:130,type:"def",out:"row_concat",quad:"bitwise &1",tricks:[],code:"def p(g):q=3-g[0][0]-(g[0][2]*2+g[2][0])//3;return[r[::1-2*(q&1)]for r in([[3]*4+[0]*5]*4+[[0]*4+[3]*4+[0]]*4+[[0]*9])[::1-(q&2)]]",src:"extra"},
+  {id:"s5r17",seed:"5",r:17,B:128,type:"def",out:"row_concat",quad:"bitwise &1",tricks:[],code:"def p(g):q=3-g[0][0]-(g[0][2]*2+g[2][0])//3;return[r[::1-q%2*2]for r in([[3]*4+[0]*5]*4+[[0]*4+[3]*4+[0]]*4+[[0]*9])[::1-(q&2)]]",src:"extra"},
+  {id:"s5r18",seed:"5",r:18,B:126,type:"def",out:"row_concat",quad:"bitwise &1",tricks:[],code:"def p(g):q=3-g[0][0]-(g[0][2]*2+g[2][0])//3;return[r[::1-q%2*2]for r in[[3]*4+[0]*5]*4+[[0]*4+[3]*4+[0]]*4+[[0]*9]][::1-(q&2)]",src:"extra"},
+];
+
+// ── tree builder ─────────────────────────────
+
+function buildTree(nodes){
+  const root = {id:'root', label:'Task 104', sub:'3×3 → 9×9\\n54 versions · 8 seeds', children:[], depth:0};
+
+  // L1: type
+  const byType = {};
+  for (const n of nodes){ const k = n.type; if(!byType[k]) byType[k]=[]; byType[k].push(n); }
+
+  for (const [type, group] of Object.entries(byType)){
+    const tNode = {id:'type-'+type, label:type==='lambda'?'p=lambda g:...':'def p(g):...',
+      sub:type==='lambda'?'单表达式':'多语句', children:[], depth:1};
+
+    const byOut = {};
+    for (const n of group){ const k = n.out; if(!byOut[k]) byOut[k]=[]; byOut[k].push(n); }
+
+    for (const [out, ogroup] of Object.entries(byOut)){
+      const outLabel = {nested_listcomp:'嵌套列表推导', matrix_fill:'创建矩阵→填充', row_concat:'直接拼接行'}[out]||out;
+      const oNode = {id:'out-'+type+'-'+out, label:outLabel, children:[], depth:2};
+
+      // L3: quadrant detection (or tricks for row_concat)
+      const byQuad = {};
+      for (const n of ogroup){
+        // For row_concat, group by trick presence
+        let k = n.quad;
+        if (out === 'row_concat'){
+          if (n.tricks.includes('flip')) k = 'weighted+flip';
+          else if (n.tricks.includes('XOR')) k = 'weighted+XOR';
+        }
+        if (!byQuad[k]) byQuad[k] = [];
+        byQuad[k].push(n);
+      }
+
+      for (const [quad, qgroup] of Object.entries(byQuad)){
+        const qNode = {id:'quad-'+type+'-'+out+'-'+quad, label:quad,
+          sub: qgroup.length+' version'+ (qgroup.length>1?'s':''),
+          children:[], depth:3, isQuad:true};
+
+        for (const n of qgroup){
+          const leaf = {id:n.id, label:`s${n.seed} R${n.r} · ${n.B}B`,
+            sub:(n.tricks||[]).join(',')+(n.tag?' '+n.tag:''),
+            seed:n.seed, bytes:n.B, round:n.r, code:n.code,
+            children:[], depth:4, isLeaf:true};
+          qNode.children.push(leaf);
+        }
+        oNode.children.push(qNode);
+      }
+      tNode.children.push(oNode);
+    }
+    root.children.push(tNode);
+  }
+  return root;
+}
+
+// ── layout ───────────────────────────────────
+
+const COLORS = {'1':'#e3f2fd','2':'#e8f5e9','3':'#fff3e0','4':'#f3e5f5','5':'#e0f7fa'};
+const STROKES = {'1':'#90caf9','2':'#a5d6a7','3':'#ffcc80','4':'#ce93d8','5':'#80deea'};
+
+const CODEMAP = {};
+for (const n of NODES) CODEMAP[n.id] = n;
+
+function layoutTree(root){
+  const layers = [[],[],[],[],[],[]];
+  function walk(n){ if(!layers[n.depth]) layers[n.depth]=[]; layers[n.depth].push(n); for(const c of(n.children||[])) walk(c); }
+  walk(root);
+  const svgW = 1800;
+  for (let d=0; d<layers.length; d++){
+    const nodes=layers[d]; if(!nodes||!nodes.length) continue;
+    const y=40+d*80;
+    const isLeaf = d>=4;
+    const w = isLeaf ? 120 : (d>=3 ? 150 : (d>=2 ? 170 : (d===0 ? 200 : 160)));
+    const h = isLeaf ? 36 : (d>=2 ? 48 : 54);
+    const gap = isLeaf ? 6 : 12;
+    const totalW = nodes.length*(w+gap)-gap;
+    let startX = (svgW-totalW)/2;
+    for (const n of nodes){
+      n._x=startX; n._y=y; n._w=w; n._h=h;
+      startX+=w+gap;
+    }
+  }
+  return {svgW, svgH: 60+5*80};
+}
+
+function render(root){
+  const {svgW, svgH} = layoutTree(root);
+  let svg = `<svg width="100%" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}">`;
+  svg += `<defs><marker id="arr" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#bbb"/></marker></defs>`;
+
+  function edges(n){
+    for(const c of(n.children||[])){
+      const sx=n._x+n._w/2, sy=n._y+n._h, ex=c._x+c._w/2, ey=c._y;
+      svg+=`<path d="M${sx},${sy} C${sx},${(sy+ey)/2} ${ex},${(sy+ey)/2} ${ex},${ey}" stroke="#ddd" stroke-width="1" fill="none" marker-end="url(#arr)"/>`;
+      edges(c);
+    }
+  }
+  edges(root);
+
+  function draw(n){
+    const x=n._x, y=n._y, w=n._w, h=n._h;
+    let fill='#fff', stroke='#ccc', rx=5;
+
+    if (n.isLeaf){ fill=COLORS[n.seed]||'#fff'; stroke=STROKES[n.seed]||'#ccc'; rx=4; }
+    else if (n.id==='root'){ fill='#f5f5f5'; stroke='#aaa'; }
+    else if (n.isQuad){ fill='#fff'; stroke='#e0e0e0'; }
+    else { fill='#fce4ec'; stroke='#ef9a9a'; }
+
+    const click = n.isLeaf ? `onclick="show('${n.id}')" style="cursor:pointer"` : '';
+
+    svg+=`<g transform="translate(${x},${y})" ${click}>`;
+    svg+=`<rect width="${w}" height="${h}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="${n.isLeaf?1.5:1}"/>`;
+
+    if (n.id==='root'){
+      svg+=`<text x="${w/2}" y="${h/2-6}" text-anchor="middle" font-size="13" font-weight="600" fill="#333">${n.label}</text>`;
+      for(let i=0;i<n.sub.split('\\n').length;i++)
+        svg+=`<text x="${w/2}" y="${h/2+10+i*12}" text-anchor="middle" font-size="9" fill="#999">${n.sub.split('\\n')[i]}</text>`;
+    } else if (n.isLeaf){
+      svg+=`<text x="${w/2}" y="16" text-anchor="middle" font-size="10" fill="#555">${n.label}</text>`;
+      if(n.sub) svg+=`<text x="${w/2}" y="30" text-anchor="middle" font-size="8" fill="#aaa">${n.sub}</text>`;
+    } else {
+      svg+=`<text x="${w/2}" y="${h/2-3}" text-anchor="middle" font-size="10" font-weight="600" fill="#444">${n.label}</text>`;
+      if(n.sub){ for(let i=0;i<n.sub.split('\\n').length;i++) svg+=`<text x="${w/2}" y="${h/2+12+i*11}" text-anchor="middle" font-size="8" fill="#aaa">${n.sub.split('\\n')[i]}</text>`; }
+    }
+    svg+=`</g>`;
+    for(const c of(n.children||[])) draw(c);
+  }
+  draw(root);
+  svg+='</svg>';
+  document.getElementById('tree').innerHTML=svg;
+}
+
+function show(id){
+  const n=CODEMAP[id]; if(!n) return;
+  document.getElementById('dt').textContent=`Seed ${n.seed} · Round ${n.r} · ${n.B}B`;
+  document.getElementById('db').innerHTML=`<span>Type: <b>${n.type}</b></span><span>Output: <b>${n.out}</b></span><span>Quadrant: <b>${n.quad}</b></span>${n.tricks.length?`<span>Tricks: <b>${n.tricks.join(', ')}</b></span>`:''}`;
+  document.getElementById('dc').textContent=n.code;
+  document.getElementById('detail').classList.add('open');
+}
+
+const tree = buildTree(NODES);
+render(tree);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('detail').classList.remove('open')});
+</script>
+</body>
+</html>

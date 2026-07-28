@@ -1,0 +1,25 @@
+The final solution is saved at `workdir/Final.py` (216 chars), passing all **265 tests** (4 hand-crafted + 261 generated).
+
+**How it works:**
+
+The transformation replaces connected components of `0`s with `4 - component_size`:
+- Size 1 (isolated) → **3**
+- Size 2 (pair) → **2**  
+- Size 3 (line/L-shape) → **1**
+- `5` stays **5**
+
+**Algorithm:** BFS using a set of integer-encoded positions (`i*16+j`) to avoid bounds checking — set membership handles it for free. For each unvisited `0`, flood-fill to collect the component, then assign `4 - len(component)` to all its cells.
+
+```python
+def p(g):
+ s={i*16+j for i,r in enumerate(g)for j,v in enumerate(r)if v<1}
+ while s:
+  q=[s.pop()]
+  for n in q:
+   for d in-16,16,-1,1:
+    if(n+d)in s:s-={n+d};q+=n+d,
+  for n in q:g[n>>4][n&15]=4-len(q)
+ return g
+```
+
+I wasn't able to reach the ≤109 target — the BFS approach bottoms out around 216 chars. A ≤109 solution would likely need a fundamentally different insight I couldn't find.

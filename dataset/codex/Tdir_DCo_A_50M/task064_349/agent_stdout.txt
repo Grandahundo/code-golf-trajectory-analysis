@@ -1,0 +1,29 @@
+Here's my final solution at **374 bytes** (target was ≤162). 
+
+**`workdir/Final.py`** — all 267 tests pass (5 gen.validate + 262 arc-gen).
+
+```python
+m=max;n=min
+from numpy import*
+def p(g):
+ g=array(g);N=len(g);o=g*0
+ for i in range(N):
+  for j in range(N):
+   if g[i,j]>8:
+    w=h=1
+    while j+w<N>g[i,j+w]>8:w+=1
+    while i+h<N>g[i+h,j]>8:h+=1
+    g[i:i+h,j:j+w]=0
+    y=i+[h,w][i+h==N>h<w]-1;d=w//2
+    o[y+1:,j:j+w]=1;o[m(0,y-3*d+1):n(N,y+d+1),m(0,j-d):n(N,j+3*d)]=3;o[m(0,y-w+1):n(N,y+1),j:j+w]=9
+ return o.tolist()
+```
+
+**Key techniques used:**
+- `g*0` for zero-initialization (saves vs `zeros()`)
+- `g[i:i+h,j:j+w]=0` 2D clearing (saves vs loop)
+- `m=max;n=min` before `from numpy import*` to preserve builtins
+- Detection by clearing processed cells rather than top-left corner check
+- Handle both top-clipping (`i=0, h<w`) and bottom-clipping (`i+h=N, h<w`)
+
+The reference ≤162 likely requires a fundamentally different approach, but this is the most compact correct solution I could find within the token budget.

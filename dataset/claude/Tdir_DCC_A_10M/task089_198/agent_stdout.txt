@@ -1,0 +1,16 @@
+The solution is complete. Here's a summary:
+
+**Final Solution: `workdir/Final.py` — 300 characters, all 266 tests pass.**
+
+### Algorithm:
+1. **Find grid spacing `m`**: Identify rows where zeros are the minority (`2*g[i].count(0) < len(g)`). The first such row gives `m = index + 1`.
+2. **Find special pixels**: 0-values on grid lines (positions where `r%m == m-1` or `c%m == m-1`), excluding grid intersections.
+3. **Mark yellow cells**: For each special pixel, mark the two adjacent cells (above/below for horizontal-line pixels, left/right for vertical-line pixels).
+4. **Build output**: Grid lines keep their color (or become 4 if special pixel), cell interiors become 3 (green) or 4 (yellow).
+
+### Key golfing techniques:
+- `r%m==d>k%m` — chain comparison for "on horiz line AND not on vert line"
+- `r%m//d|k%m//d` — integer-division-based "on grid line" check  
+- `g[r][k]or 4` — compactly handles both line color and special pixel cases
+- Combined yellow-cell marking into a single set union with conditional expression
+- Avoided `N=len(g)` by using `R=range(len(g))` and `len(g)` inline

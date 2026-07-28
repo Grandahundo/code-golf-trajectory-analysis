@@ -1,0 +1,18 @@
+The final solution is 972 chars, all 266 tests pass. Though I couldn't reach the 191-char target, I achieved significant reduction from the initial 1717 chars.
+
+Here's a summary of the solution:
+
+**Algorithm:**
+1. **Find colored components** (non-5, non-0) via BFS, group by color
+2. **Sprites** = colors with exactly 1 component (dust has 2+ components)
+3. **Find boxes** (5-rectangles) via BFS, extract interior zeros
+4. **Match** sprites to boxes by shape equality (normalized position sets)
+5. **Transform** output: clear sprite positions, fill box zeros with sprite colors
+
+**Key golf optimizations:**
+- Merged scan loop with `continue` pattern
+- Tuple-based BFS queue (avoids `//` and `%` in inner loop)
+- `min(p)` for top-left coordinate instead of separate min calls
+- `C.get(x,[])+[ps]` instead of `setdefault`/`append`
+- Chained comparison `-1<na<10>nb>-1` for boundary check
+- Array-based visited (faster and shorter than set)

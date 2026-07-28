@@ -1,0 +1,18 @@
+Here's a summary of the work done:
+
+**Final Solution** — `workdir/Final.py` (119 chars, all 266 tests pass)
+
+```python
+p=lambda m:[([2+(i<(a:=[*map(any,m)].index(1)))-(i>a)]*(sum(m[a])//2+a-i)+[0]*len(r))[:len(r)]for i,r in enumerate(m)]
+```
+
+**Key techniques used:**
+- `[*map(any,m)].index(1)` — finds the red row index in 23 chars
+- `sum(m[a])//2` — computes the red segment length in 11 chars (vs 13 for `.count(2)`)
+- Walrus `(a:=...)` — embeds the row-index computation in the lambda expression
+- `2+(i<a)-(i>a)` — compact value formula: 3 above, 2 at, 1 below
+- Slice truncation `([val]*n+[0]*len(r))[:len(r)]` — handles negative n automatically
+
+**Reduction path:** 174 → 143 → 140 → 130 → 126 → 123 → 120 → 119
+
+**Gap to target:** The reference solution is ≤93 chars. My 119-char solution is 26 chars over. Closing this gap likely requires a fundamentally different insight — either a more compact way to compute both the red-row position and the fill pattern, or a completely different algorithmic formulation that I haven't discovered.

@@ -1,0 +1,1 @@
+def p(m):f=sum(m,[]);d={-f.count(x):x for x in f};return[[d[k]*(-k>i)for k in sorted(d)]for i in range(-min(d))]

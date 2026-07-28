@@ -1,0 +1,23 @@
+All 265 tests pass. Here's a summary of my work:
+
+**Final solution** (`workdir/Final.py`): **242 chars** — a correct solution, though not reaching the ≤109 char target.
+
+## Approach
+
+The transformation rule: each `0` in the input is replaced based on the **size of its connected component** (orthogonal adjacency):
+- Size 1 (singleton) → `3`
+- Size 2 (pair) → `2`
+- Size 3 (triple: line of 3 or L-shape) → `1`
+
+Implemented via the formula: `output = 3 - max(cell_degree, max_neighbor_degree)`, where degree = count of orthogonal 0-neighbors.
+
+## Key findings
+
+- **Shapes are generated going right or down** from a starting position, but L-shapes can have the anchor cell removed, making pure directional approaches fail
+- **Components can be at Manhattan distance 2** from each other (confirmed across all 265 examples), so distance-based shortcuts don't work
+- numpy is available but too verbose for code golf here
+- Python 3.11 has quirks with `max(x, *())` unpacking of empty iterables, preventing that optimization
+
+## What I couldn't achieve
+
+The ≤109 char target remains elusive. My solution at 242 chars uses a helper `f` for degree computation and the max-degree formula — the most compact correct approach I could find. Getting to 109 would likely require a fundamentally different algorithmic insight I didn't discover.

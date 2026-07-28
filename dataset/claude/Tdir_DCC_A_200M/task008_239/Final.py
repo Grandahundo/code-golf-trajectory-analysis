@@ -1,0 +1,1 @@
+def p(m):a=sum(m,[]);s=sorted((-a.count(v),v)for v in{*a});return[[v*(i<-c)for c,v in s]for i in range(-s[0][0])]

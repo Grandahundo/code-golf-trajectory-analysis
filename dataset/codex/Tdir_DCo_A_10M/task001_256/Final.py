@@ -1,0 +1,1 @@
+p=lambda g:[([1+(i<(r:=g.index(max(g))))+(i<=r)]*(r+sum(g[r])//2-i)+[0]*len(R))[:len(R)]for i,R in enumerate(g)]

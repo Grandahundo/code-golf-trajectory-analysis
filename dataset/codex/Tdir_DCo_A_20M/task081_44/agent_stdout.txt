@@ -1,0 +1,29 @@
+## Summary
+
+The solution is saved at `workdir/Final.py` (652 chars). It passes all **266 tests** (4 from `gen.validate()` + 262 arc-gen examples).
+
+### What the transformation does
+
+The input grid contains:
+- **Gray boxes** (5) — two rectangular regions
+- **Sprites** (2 unique colors) — connected shapes outside boxes
+- **Dust** (1 color) — scattered pixels outside boxes
+- **0 cells** — everywhere else, including shape patterns inside boxes
+
+**Output**: Sprite shapes are moved from outside boxes into the corresponding boxes, replacing the 0-pattern there. Dust and gray stay in place.
+
+### Algorithm
+
+1. **Group colored cells by color** — using `v*(5-v)` check (non-0, non-5)
+2. **Find boxes** — scan for top-left corners (a 5 with no 5 above or left), expand right/down
+3. **Extract zero patterns** — collect 0-cells inside each box, normalize to shape set
+4. **Match by shape** — compare normalized sets between box patterns and color groups
+5. **Transform** — erase matched sprite, copy color to box interior zeros
+
+### Key insights
+
+- Colored cells are **never** inside boxes (saves the `ib` set computation)
+- Shape comparison via `{normalized tuples}` sets avoids sorting
+- Box corners identified by checking `m[r-1][c]!=5 and m[r][c-1]!=5`
+
+The target of **≤191 chars** was not reached (652 is ~3.4x over). The solution likely requires a radically different approach — perhaps using `exec` with a compressed code string, or a mathematical invariant I didn't discover.

@@ -1,0 +1,27 @@
+## Summary
+
+**Final solution: 130 characters** — all 266 tests pass (4 gen.validate + 262 arc-gen).
+
+```python
+p=lambda g:[[v|(c+r<(L:=sum(g[(R:=[*map(any,g)].index(1))])>>1)+R)*(3*(r<R)|(r>R))for c,v in enumerate(w)]for r,w in enumerate(g)]
+```
+
+### How it works
+The transformation creates a "kite" pattern around the single red (2) line:
+- **Above** the red row: green (3) triangle widening upward
+- **At** the red row: red (2) stays in place  
+- **Below** the red row: blue (1) triangle narrowing downward
+
+The core formula for each cell `(r,c)` with value `v`:
+- `c+r < L+R` determines if we're inside the triangle region
+- `3*(r<R)|(r>R)` picks the color: 3 above, 0 at red, 1 below
+- `v|result` preserves red cells (2) while filling others
+
+### Key golfing tricks
+- Walrus operator (`:=`) computes R and L inline, avoiding separate statements
+- `c+r<L+R` is 1 char shorter than `c<L+R-r`
+- `v|...` is 2 chars shorter than `v or...`  
+- `enumerate(w)` is shorter than `range(len(w))` + `w[c]`
+
+### Target gap
+The reference solution is ≤93 characters — I reached 130 (37 over). The gap likely requires a fundamentally different algorithmic approach rather than further micro-optimization of the current formula.

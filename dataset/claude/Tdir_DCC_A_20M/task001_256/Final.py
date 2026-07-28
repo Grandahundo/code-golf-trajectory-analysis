@@ -1,0 +1,1 @@
+p=lambda g:[[v|(c+r<(L:=sum(g[(R:=[*map(any,g)].index(1))])>>1)+R)*(3*(r<R)|(r>R))for c,v in enumerate(w)]for r,w in enumerate(g)]

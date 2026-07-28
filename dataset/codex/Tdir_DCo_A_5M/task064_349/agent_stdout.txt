@@ -1,0 +1,12 @@
+The solution is saved at `workdir/Final.py` (249 chars), passing all 267 tests.
+
+**What works:** The algorithm uses `scipy.ndimage.label` + `find_objects` to detect deathstar bounding boxes, then numpy slice assignment to draw blue beams, green halos, and restore maroon centers in the correct layer order.
+
+**Key insight:** Using the visible bounding box (`y.start`/`y.stop`) directly eliminates the need for `r` adjustment when maroon extends beyond grid edges — the math works out identically.
+
+**Limitation:** At 249 chars, I'm 87 above the ≤162 target. The scipy+numpy approach has irreducible overhead:
+- `import numpy as n,scipy.ndimage as s` (36)
+- `def p(g):` + `o=n.array(g)` (23)
+- `return o.tolist()` (18)
+
+That's 77 chars before the core algorithm. Reaching 162 would require an entirely different technique (perhaps a per-cell computation without explicit component detection) that I was unable to find.

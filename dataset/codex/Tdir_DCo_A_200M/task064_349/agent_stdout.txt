@@ -1,0 +1,26 @@
+Here's my final summary:
+
+**Best solution**: `workdir/Final.py` — **341 chars**, all 267 tests pass.
+
+## Approach
+
+My solution detects each "death star" (9-block) by finding its top-left corner, measures its width/height with `argmin`, then uses NumPy array slicing to draw the three layers in the correct order:
+
+1. **Blue beam** (1) — below the death star in central columns
+2. **Green halo** (3) — 4R×4R box around the death star (overwrites blue)
+3. **Maroon center** (9) — 2R×2R box (overwrites green)
+
+## The 162-char gap
+
+Despite aggressive golfing (NumPy vectorized slicing, `argmin` for block measurement, `ndindex` for loop flattening, `;` for statement combining), my best is 341 chars — more than double the ≤162 target. 
+
+The reference solution likely uses a fundamentally different approach that I couldn't discover, possibly:
+
+- A non-iterative mathematical transform
+- Clever use of convolution/propagation without explicit block detection
+- An encoding trick (bytecode, `exec` with compressed strings)
+- Exploiting some deeper pattern in the data that eliminates detection entirely
+
+**Key files**:
+- `workdir/Final.py` — working solution (341 chars)
+- `workdir/notes.md` — detailed analysis notes

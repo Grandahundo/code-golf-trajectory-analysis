@@ -1,0 +1,15 @@
+My solution is verified and correct at 130 characters. Here's a summary:
+
+**Final solution** (`workdir/Final.py`, 130 chars):
+```python
+p=lambda g:[[v or(j<g[R].count(2)+R-i)*(3-(i>R)*2)for j,v in enumerate(r)]for i,r in enumerate(g)for R in[[*map(any,g)].index(1)]]
+```
+
+**How it works:**
+- The transformation from `gen.py` draws a green triangle (3) above a red line (2) and a blue triangle (1) below it
+- Core formula: cell (i,j) gets filled if `j < L+R-i`, with color determined by `3-(i>R)*2` (green=3 if above, blue=1 if below)
+- The red row index R is found inline via `for R in[[*map(any,g)].index(1)]]` — scanning rows with `any()` to find the first non-zero row
+- The length L is computed on-the-fly as `g[R].count(2)` without storing it separately
+- Red cells (v=2) are preserved via `v or ...` short-circuit evaluation
+
+**All 266 tests pass** (4 gen.validate + 262 arc-gen). The target of ≤93 chars remains 37 chars beyond my current best — a fundamentally different approach would be needed to reach it.

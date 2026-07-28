@@ -1,0 +1,14 @@
+**Solution saved.** Here's the summary:
+
+**`workdir/Final.py`** — 131 chars, all 266 tests pass.
+
+**Approach:** In-place grid modification. Find the red line row R via `while g[R][0]<1:R+=1`, compute L via `sum(g[R])//2`, then for each row fill a prefix of length `R+L-r` using the value formula `2+(r<R)-(r>R)` which yields 3 (green), 2 (red), or 1 (blue).
+
+**Key formula:** For any cell `(r,c)`, value is `(2+(r<R)-(r>R))` if `r+c < R+L`, else 0. This elegantly handles all three colors without branching.
+
+**Gap to target:** Best is 131 chars vs target ≤93 (38 over). Further compression likely requires a fundamentally different encoding strategy I wasn't able to discover — possibly a single-expression lambda using clever Python-specific tricks.
+
+**Next steps you might consider:**
+- Exploring whether numpy or another library enables a more compact formulation
+- Using `exec` with `;` for simple statements combined with minimal `\n` for compound statements
+- Looking for hidden patterns in `data.json` that could enable a non-general shortcut

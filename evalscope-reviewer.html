@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EvalScope Conversation Reviewer</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:#f5f5f5;color:#1a1a1a;line-height:1.5}
+  header{background:#fff;border-bottom:1px solid #e0e0e0;padding:12px 20px;position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  header h1{font-size:15px;font-weight:600}
+  header .meta{font-size:11px;color:#888}
+  .controls{padding:10px 20px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px}
+  .controls input[type="file"]{font-size:12px}
+  .stats{padding:4px 20px 10px;font-size:11px;color:#666;display:flex;gap:16px;flex-wrap:wrap}
+  .stats b{color:#333}
+  .filters{padding:0 20px 8px;display:flex;gap:5px;flex-wrap:wrap}
+  .filters button{font-size:10px;padding:2px 8px;border:1px solid #ddd;border-radius:10px;background:#fff;cursor:pointer}
+  .filters button.on{background:#222;color:#fff;border-color:#222}
+  .list{padding:0 20px 40px}
+
+  /* ── Top-level message card ── */
+  .msg{background:#fff;border:1px solid #e0e0e0;border-radius:5px;margin-bottom:6px;overflow:hidden}
+  .msg-head{display:flex;align-items:center;gap:8px;padding:6px 12px;cursor:pointer;user-select:none;font-size:12px}
+  .msg-head:hover{background:#fafafa}
+  .msg.open>.msg-head{border-bottom:1px solid #eee}
+  .badge{font-size:10px;font-weight:600;padding:1px 7px;border-radius:3px;white-space:nowrap;text-transform:uppercase}
+  .badge-user{background:#e3f2fd;color:#1565c0}
+  .badge-system{background:#fce4ec;color:#c62828}
+  .badge-assistant{background:#e8f5e9;color:#2e7d32}
+  .badge-tool{background:#fff3e0;color:#e65100}
+  .tok{font-size:10px;color:#aaa;white-space:nowrap}
+  .reasoning-badge{font-size:9px;background:#f3e5f5;color:#7b1fa2;padding:0 5px;border-radius:3px}
+  .msg-preview{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#bbb;min-width:0}
+  .arrow{margin-left:auto;font-size:10px;color:#ccc;transition:transform .12s}
+  .msg.open>.msg-head .arrow{transform:rotate(90deg)}
+
+  /* ── Sub-card area ── */
+  .msg-body{display:none;padding:4px 0 0}
+  .msg.open>.msg-body{display:block}
+  .sub-tabs{display:flex;gap:0;border-bottom:1px solid #eee;padding:0 8px}
+  .sub-tab{font-size:10px;padding:4px 10px;cursor:pointer;border:1px solid transparent;border-bottom:none;border-radius:4px 4px 0 0;margin-bottom:-1px;background:#fafafa;color:#888}
+  .sub-tab:hover{color:#333}
+  .sub-tab.on{background:#fff;color:#222;border-color:#eee;font-weight:600}
+  .sub-panel{display:none;padding:8px 12px}
+  .sub-panel.on{display:block}
+
+  /* ── Content rendering ── */
+  .sub-panel pre{background:#fafafa;border:1px solid #eee;border-radius:3px;padding:8px 12px;font-size:11px;line-height:1.45;overflow-x:auto;white-space:pre-wrap;word-break:break-word;max-height:500px;overflow-y:auto;font-family:'SF Mono','Fira Code',monospace}
+  .reasoning-block{background:#fdf8ff;border:1px solid #ede7f6;border-radius:3px;padding:8px 12px;margin:6px 0;font-size:11px;line-height:1.45;max-height:300px;overflow-y:auto;white-space:pre-wrap;font-family:'SF Mono','Fira Code',monospace;color:#555}
+  .reasoning-label{font-size:10px;color:#7b1fa2;font-weight:600;margin-bottom:3px}
+  .tool-block{background:#fffbf0;border:1px solid #ffe0b2;border-radius:3px;padding:8px 12px;margin:6px 0;font-size:11px}
+  .tool-label{font-size:10px;color:#e65100;font-weight:600;margin-bottom:2px}
+  .tool-pre{max-height:200px;overflow-y:auto;font-family:'SF Mono','Fira Code',monospace;font-size:10px;white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid #f0e0c0;padding:6px 8px;border-radius:2px;margin-top:2px}
+  .empty-content{color:#ccc;font-style:italic;font-size:11px;padding:8px}
+
+  /* ── Code sub-card (inside sub-panel) ── */
+  .code-card{border:1px solid #e8e8e8;border-radius:4px;margin-bottom:5px;overflow:hidden;font-size:11px}
+  .code-card-head{display:flex;align-items:center;gap:8px;padding:5px 10px;cursor:pointer;user-select:none;background:#fafafa}
+  .code-card-head:hover{background:#f0f0f0}
+  .code-card.open .code-card-head{border-bottom:1px solid #eee}
+  .code-pass{color:#2e7d32;font-weight:600;font-size:10px}
+  .code-fail{color:#c62828;font-size:10px}
+  .code-unknown{color:#999;font-size:10px}
+  .code-bytes{font-size:10px;color:#888}
+  .code-preview{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#bbb;min-width:0;font-family:'SF Mono','Fira Code',monospace}
+  .code-card-body{display:none;padding:6px 10px}
+  .code-card.open .code-card-body{display:block}
+  .code-card-body pre{background:#fafafa;border:1px solid #eee;border-radius:3px;padding:6px 10px;font-size:11px;line-height:1.4;max-height:300px;overflow:auto;font-family:'SF Mono','Fira Code',monospace;white-space:pre-wrap;word-break:break-word}
+  .code-stats{font-size:10px;color:#888;margin-top:3px;display:flex;gap:12px}
+  .code-stats .pass{color:#2e7d32}
+  .code-stats .fail{color:#c62828}
+
+  .id-tag{font-size:9px;color:#ddd;font-family:monospace}
+  .no-data{padding:40px;text-align:center;color:#999;font-size:13px}
+
+  @media(max-width:600px){
+    .msg-head{font-size:11px;gap:5px;padding:5px 8px}
+    .sub-panel pre,.code-card-body pre{font-size:10px;padding:5px 8px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>EvalScope Conversation</h1>
+  <span class="meta" id="meta">Drop messages JSON to view</span>
+</header>
+
+<div class="controls">
+  <input type="file" id="fileInput" accept=".json">
+  <span style="color:#aaa;">or</span>
+  <button id="loadDefault" style="font-size:11px;padding:3px 10px;cursor:pointer">messages_CC_enriched.json</button>
+</div>
+
+<div class="stats" id="stats"></div>
+<div class="filters" id="filters">
+  <button data-f="all" class="on">All</button>
+  <button data-f="user">User</button>
+  <button data-f="system">System</button>
+  <button data-f="assistant">Assistant</button>
+  <button data-f="tool">Tool</button>
+</div>
+<div class="list" id="list">
+  <div class="no-data">Load a JSON file or click "messages_CC_enriched.json"</div>
+</div>
+
+<script>
+const TOK = 3.5;
+function estok(s){return Math.round((s||'').length/TOK)}
+
+// ── content extraction ─────────────────────────
+
+function extractContent(m){
+  const c = m.content;
+  if (typeof c === 'string') return {text:c, blocks:null};
+  if (!c || !Array.isArray(c)) return {text:'', blocks:null};
+  const blocks = [];
+  let allText = '';
+  for (const part of c){
+    if (part.type === 'text' || part.type === 'reasoning'){
+      const txt = part.text || part.reasoning || '';
+      allText += txt;
+      blocks.push({kind:part.type, text:txt, tokens:part.reasoning_tokens||null});
+    } else if (part.type === 'tool_use'){
+      const name = part.name || '?';
+      const input = part.input || {};
+      blocks.push({kind:'tool_use', name, input, desc: JSON.stringify(input, null, 2)});
+      allText += `[tool_use:${name}]`;
+    }
+  }
+  return {text:allText, blocks};
+}
+
+function msgTokens(m){
+  const {text, blocks} = extractContent(m);
+  let t = estok(text);
+  if (blocks){
+    for (const b of blocks){
+      if (b.kind === 'reasoning' && b.tokens) t = Math.max(t, b.tokens);
+    }
+  }
+  return t;
+}
+
+// ── render ─────────────────────────────────────
+
+function render(msgs, fname){
+  document.getElementById('meta').textContent = fname + ' · ' + msgs.length + ' messages';
+
+  // Stats
+  const roles = {};
+  let totalTok = 0, toolCalls = 0, reasoningBlocks = 0;
+  let totalCodes = 0, passedCodes = 0, verifiedCodes = 0;
+  for (const m of msgs){
+    roles[m.role] = (roles[m.role]||0) + 1;
+    totalTok += msgTokens(m);
+    const {blocks} = extractContent(m);
+    if (blocks){
+      for (const b of blocks){
+        if (b.kind === 'tool_use') toolCalls++;
+        if (b.kind === 'reasoning') reasoningBlocks++;
+      }
+    }
+    if (m._codes){
+      totalCodes += m._codes.length;
+      for (const c of m._codes){
+        if (c.verified) verifiedCodes++;
+        if (c.passed) passedCodes++;
+      }
+    }
+  }
+  document.getElementById('stats').innerHTML =
+    `<span>Msgs: <b>${msgs.length}</b></span>` +
+    Object.entries(roles).map(([r,n]) => `<span>${r}: <b>${n}</b></span>`).join('') +
+    `<span>~tok: <b>${totalTok.toLocaleString()}</b></span>` +
+    (toolCalls ? `<span>tools: <b>${toolCalls}</b></span>` : '') +
+    (totalCodes ? `<span>codes: <b>${totalCodes}</b> (<span style="color:#2e7d32">${passedCodes}</span>/<span style="color:#c62828">${totalCodes-passedCodes}</span>)</span>` : '');
+
+  // Build
+  let html = '';
+  for (let i = 0; i < msgs.length; i++){
+    const m = msgs[i];
+    const role = m.role;
+    const id = m.id || '';
+    const toolCallId = m.tool_call_id || '';
+    const {text, blocks} = extractContent(m);
+    const tokens = msgTokens(m);
+    const codes = m._codes || [];
+
+    // Header extras
+    let extras = '';
+    if (role === 'assistant'){
+      if (blocks){
+        for (const b of blocks){
+          if (b.kind === 'reasoning'){
+            const rtok = b.tokens ? `${b.tokens} tok` : `~${estok(b.text)} tok`;
+            extras += `<span class="reasoning-badge">💭 ${rtok}</span>`;
+          } else if (b.kind === 'tool_use'){
+            extras += `<span class="badge" style="background:#ffe0b2;color:#e65100;font-size:9px">🔧${b.name}</span>`;
+          }
+        }
+      }
+      if (codes.length){
+        const nPass = codes.filter(c=>c.passed).length;
+        extras += `<span style="font-size:9px;color:${nPass>0?'#2e7d32':'#c62828'}">📝${codes.length} code${codes.length>1?'s':''}${nPass>0?' ('+nPass+'✓)':''}</span>`;
+      }
+    }
+    if (toolCallId) extras += `<span style="font-size:9px;color:#e65100">↩result</span>`;
+
+    // Preview
+    let preview = text.replace(/\n/g,' ').substring(0,100);
+    if (blocks){
+      const tc = blocks.filter(b=>b.kind==='tool_use');
+      if (tc.length) preview = '🔧 ' + tc.map(b=>b.name).join(', ');
+      else if (blocks.some(b=>b.kind==='reasoning')) preview = '💭 reasoning...';
+    }
+    if (!preview.trim()) preview = role==='assistant' ? '(thinking)' : '(empty)';
+
+    html += `<div class="msg" data-role="${role}">
+      <div class="msg-head" onclick="this.parentElement.classList.toggle('open')">
+        <span class="badge badge-${role}">${role}</span>
+        <span class="id-tag">#${id}</span>
+        ${extras}
+        <span class="tok">~${tokens.toLocaleString()} tok</span>
+        <span class="msg-preview">${esc(preview)}</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="msg-body">`;
+
+    // ── Sub-tabs ──
+    if (role === 'assistant' && codes.length > 0){
+      html += `<div class="sub-tabs">
+        <div class="sub-tab on" onclick="switchTab(event,'content-${i}')">📄 Content</div>
+        <div class="sub-tab" onclick="switchTab(event,'codes-${i}')">📝 Codes (${codes.length})</div>
+      </div>`;
+
+      // Content panel
+      html += `<div class="sub-panel on" id="content-${i}">`;
+      html += renderContent(text, blocks, toolCallId);
+      html += `</div>`;
+
+      // Codes panel
+      html += `<div class="sub-panel" id="codes-${i}">`;
+      if (codes.length === 0){
+        html += `<div class="empty-content">No code submissions in this message</div>`;
+      } else {
+        for (let ci = 0; ci < codes.length; ci++){
+          const cc = codes[ci];
+          const passIcon = cc.passed ? '✅' : (cc.verified ? '❌' : '⬜');
+          const passClass = cc.passed ? 'code-pass' : (cc.verified ? 'code-fail' : 'code-unknown');
+          const preview = cc.code.replace(/\n/g,' ').substring(0, 80);
+          html += `<div class="code-card">
+            <div class="code-card-head" onclick="event.stopPropagation();this.parentElement.classList.toggle('open')">
+              <span>#${ci+1}</span>
+              <span class="${passClass}">${passIcon}</span>
+              <span class="code-bytes">${cc.byte_count}B</span>
+              ${cc.verified ? `<span style="font-size:9px;color:#888">${cc.passed_count||0}/${cc.total_count||'?'} pass</span>` : ''}
+              <span class="code-preview">${esc(preview)}</span>
+              <span class="arrow" style="font-size:9px">▶</span>
+            </div>
+            <div class="code-card-body">
+              <pre>${esc(cc.code)}</pre>
+              <div class="code-stats">
+                <span>${cc.byte_count} bytes</span>
+                ${cc.verified ? `<span class="${cc.passed?'pass':'fail'}">${cc.passed ? '✅ PASS' : '❌ FAIL'} (${cc.passed_count||0}/${cc.total_count||'?'})</span>` : `<span>not verified</span>`}
+                ${cc.error ? `<span style="color:#c62828">${esc(cc.error.substring(0,120))}</span>` : ''}
+              </div>
+            </div>
+          </div>`;
+        }
+      }
+      html += `</div>`;
+
+    } else {
+      // No codes — just content
+      html += `<div style="padding:8px 12px">`;
+      html += renderContent(text, blocks, toolCallId);
+      html += `</div>`;
+    }
+
+    html += `</div></div>`;
+  }
+
+  document.getElementById('list').innerHTML = html || '<div class="no-data">No messages</div>';
+}
+
+function renderContent(text, blocks, toolCallId){
+  let h = '';
+  if (blocks){
+    for (const b of blocks){
+      if (b.kind === 'reasoning'){
+        h += `<div class="reasoning-label">💭 Reasoning ${b.tokens ? '('+b.tokens+' tokens)' : ''}</div>`;
+        h += `<div class="reasoning-block">${esc(b.text)}</div>`;
+      } else if (b.kind === 'text'){
+        if (b.text.trim()) h += `<pre>${esc(b.text)}</pre>`;
+      } else if (b.kind === 'tool_use'){
+        h += `<div class="tool-block">
+          <div class="tool-label">🔧 ${esc(b.name)}</div>
+          <div class="tool-pre">${esc(b.desc)}</div>
+        </div>`;
+      }
+    }
+    if (!blocks.some(b=>b.kind==='text') && text.trim()){
+      h += `<pre>${esc(text)}</pre>`;
+    }
+  } else {
+    h += text.trim() ? `<pre>${esc(text)}</pre>` : `<div class="empty-content">(no text content)</div>`;
+  }
+  if (toolCallId){
+    h += `<div style="font-size:10px;color:#e65100;margin-top:4px">↩ response to: <code>${esc(toolCallId)}</code></div>`;
+  }
+  return h;
+}
+
+function switchTab(e, panelId){
+  e.stopPropagation();
+  const tabs = e.target.parentElement.querySelectorAll('.sub-tab');
+  tabs.forEach(t => t.classList.remove('on'));
+  e.target.classList.add('on');
+  const panels = e.target.parentElement.parentElement.querySelectorAll('.sub-panel');
+  panels.forEach(p => p.classList.remove('on'));
+  document.getElementById(panelId).classList.add('on');
+}
+
+function esc(s){
+  const d=document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// ── File loading ──────────────────────────────
+
+document.getElementById('fileInput').addEventListener('change',function(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=function(ev){
+    try{
+      const d=JSON.parse(ev.target.result);
+      const msgs = Array.isArray(d) ? d : (d.messages||d.data||[d]);
+      render(msgs, f.name);
+    }catch(err){alert('Invalid JSON: '+err.message)}
+  };
+  r.readAsText(f);
+});
+
+document.getElementById('loadDefault').addEventListener('click',function(){
+  fetch('messages_CC_enriched.json')
+    .then(r=>r.json())
+    .then(d=>{
+      const msgs = Array.isArray(d) ? d : (d.messages||d.data||[d]);
+      render(msgs, 'messages_CC_enriched.json');
+    })
+    .catch(err=>alert('Failed to load: '+err.message));
+});
+
+// ── Filters ───────────────────────────────────
+
+document.getElementById('filters').addEventListener('click',function(e){
+  if(e.target.tagName!=='BUTTON')return;
+  const f=e.target.dataset.f;
+  this.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===e.target));
+  document.querySelectorAll('.msg').forEach(el=>{
+    el.style.display = (f==='all'||el.dataset.role===f) ? '' : 'none';
+  });
+});
+
+// ── Keyboard ──────────────────────────────────
+
+document.addEventListener('keydown',function(e){
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    const cards=[...document.querySelectorAll('.msg[data-role="assistant"]')];
+    if(!cards.length)return;
+    const open=cards.findIndex(c=>c.classList.contains('open'));
+    if(open>=0)cards[open].classList.remove('open');
+    const nx=e.key==='ArrowRight'?Math.min((open>=0?open:-1)+1,cards.length-1):Math.max((open>=0?open:1)-1,0);
+    cards[nx].classList.add('open');
+    cards[nx].scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  if(e.key==='Escape')document.querySelectorAll('.msg.open').forEach(c=>c.classList.remove('open'));
+});
+</script>
+</body>
+</html>

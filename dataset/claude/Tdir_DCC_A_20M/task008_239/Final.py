@@ -1,0 +1,1 @@
+p=lambda m:(f:=sum(m,[]),c:=sorted((-f.count(v),v)for v in{*f}))and[[v*(i<-n)for n,v in c]for i in range(-c[0][0])]

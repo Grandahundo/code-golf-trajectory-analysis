@@ -1,0 +1,23 @@
+Here's a summary of my solution:
+
+**`workdir/Final.py`** — 340 chars, all 266 tests pass.
+
+## How the transformation works
+
+The input is a line-grid: cells (filled with 0) separated by grid lines of color C. Some grid-line positions are 0 instead of C — these are "special pixels."
+
+For each special pixel:
+- If it's on a **horizontal** line (not at a vertical intersection) → marks the cell **above** and **below** as yellow
+- If it's on a **vertical** line (not at a horizontal intersection) → marks the cell **left** and **right** as yellow
+
+The output preserves grid lines (C or 4 for special pixels) and colors cells green (3) or yellow (4).
+
+## Solution approach
+
+1. **Find C** (line color): `max(map(max,g))`
+2. **Find grid-line rows**: rows where `r.count(C) > h/2` (these rows have C at most positions, unlike non-line rows)
+3. **Compute spacing** `s` from consecutive grid-line rows, then `m = s-1`
+4. **Build yellow-cell set**: iterate special pixels, add the two adjacent cell indices
+5. **Construct output**: list comprehension with `m in(r%s,c%s)` for grid-line check and `r//s*B+c//s in Y` for yellow-cell check
+
+The target reference solution of ≤102 chars suggests a much simpler formulation exists that I wasn't able to discover.

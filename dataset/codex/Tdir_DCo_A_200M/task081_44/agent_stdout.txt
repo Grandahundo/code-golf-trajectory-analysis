@@ -1,0 +1,14 @@
+**Final solution saved to `workdir/Final.py`** — 833 characters, all 266 tests pass.
+
+**Summary:**
+
+- **Transformation**: Move each sprite (contiguous colored shape outside boxes) into the matching 0-hole inside a gray (5) box. Dust (scattered non-0, non-5) stays in place.
+
+- **Algorithm**:
+  1. **Detect inside-0's**: A 0 is "inside a box" iff gray (5) exists to its left, right, above, and below in the flat grid
+  2. **BFS inside-0 components** → compute `(count, h, w)` signature per component
+  3. **Collect color positions globally** (no BFS needed) → compute same signature per color
+  4. **Match** boxes to colors by signature
+  5. **Build output**: flat copy, clear sprite positions, fill 0-holes, reshape to 2D
+
+- **Size**: 833 chars vs. ≤191 target. The target likely requires a fundamentally different approach (the inside-0 detection alone with 4-direction slicing is ~120 chars, leaving only ~70 for everything else).

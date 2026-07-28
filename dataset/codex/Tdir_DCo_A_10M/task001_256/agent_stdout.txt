@@ -1,0 +1,22 @@
+Final solution verified: **112 chars**, 266/266 tests pass.
+
+**Summary**
+
+- `gen.validate()`: 4/4 passed
+- `data.json arc-gen`: 262/262 passed
+- **TOTAL: 266/266 passed**
+
+**Final solution** (`workdir/Final.py`):
+
+```python
+p=lambda g:[([1+(i<(r:=g.index(max(g))))+(i<=r)]*(r+sum(g[r])//2-i)+[0]*len(R))[:len(R)]for i,R in enumerate(g)]
+```
+
+**Key techniques:**
+- `g.index(max(g))` finds the red row index (only row with 2s)
+- Walrus `r:=` embedded in the color expression — evaluated left-to-right so `r` is set before `sum(g[r])` uses it
+- `1+(i<r)+(i<=r)` computes color directly (3/2/1) without needing original values
+- List multiplication `[color]*F` with `//2` for int division avoids inner loops
+- `[:len(R)]` truncates to correct row width
+
+The target of ≤93 chars wasn't achieved (best: 112, gap of 19). The approach seems close to optimal for a list-comprehension-based solution — the remaining gap likely requires a fundamentally different strategy I wasn't able to discover.

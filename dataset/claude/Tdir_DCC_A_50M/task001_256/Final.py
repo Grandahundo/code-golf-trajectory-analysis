@@ -1,0 +1,1 @@
+p=lambda g:[[v or(j<g[R].count(2)+R-i)*(3-(i>R)*2)for j,v in enumerate(r)]for i,r in enumerate(g)for R in[[*map(any,g)].index(1)]]

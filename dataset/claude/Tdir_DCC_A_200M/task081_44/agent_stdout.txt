@@ -1,0 +1,11 @@
+Solution complete at **658 characters**. All 266 tests pass (4 gen.validate + 262 arc-gen).
+
+**Algorithm summary:**
+1. **Hole matrix** `H[r][c]`: Precompute which 0-cells are box holes (have value 5 in all 4 cardinal directions: up, down, left, right in the grid)
+2. **Group pixels** by value `P[v]`: Collect all non-0, non-5 pixel positions
+3. **Process by size** (descending): For each value with ≥2 pixels:
+   - Find a box hole cell as translation anchor (must be empty in `o` and a hole per `H`)
+   - Compute uniform translation `(dr, dc)` from sprite to hole
+   - Verify ALL target cells are in-bounds, empty in `o`, and are holes per `H`
+   - If valid: clear original sprite positions, fill targets with sprite value
+4. **Dust stays**: When no valid translation exists (targets aren't all holes), values are left unchanged (dust)
